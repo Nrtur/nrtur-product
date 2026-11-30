@@ -10982,7 +10982,7 @@ const LEAD_STATUSES=['New','Working','Nurturing','Qualified','Unqualified'];
 const LEAD_STATUS_CHIP={New:'bg-blue-500/12 text-blue-300 ring-blue-500/25',Working:'bg-amber-500/12 text-amber-300 ring-amber-500/25',Nurturing:'bg-violet-500/12 text-violet-300 ring-violet-500/25','Qualified':'bg-emerald-500/12 text-emerald-300 ring-emerald-500/25','Unqualified':'bg-white/[0.06] text-white/50 ring-white/[0.10]'};
 const LEAD_STATUS_DOT={New:'#8FB4EA',Working:'#E9B968',Nurturing:'#B69EEA','Qualified':'#5FD09B','Unqualified':'#87837A'};
 const LEAD_SOURCES=['Web form','Referral','Cold outreach','Event','Ad','LinkedIn','Import','API','Facebook','Google Ads','TikTok Ads','Website','Other']; // PROPOSED (proposals/2026-11-new-lead-flow.md): Google Ads, TikTok Ads, Website, Other // 'API': the Lead API's default source (proposals/2026-10-lead-api.md). 'Facebook': fixed source of Facebook Lead Ads leads (PROPOSED: proposals/2026-10-facebook-lead-ads.md)
-function leadScoreBucket(score){const b=(typeof leadScoringRulesLive==='function'?leadScoringRulesLive().bands:null)||{warm_min:34,hot_min:67};if(score>=(b.hot_min!=null?b.hot_min:67))return{k:'hot',c:'#F0947F',l:'Hot'};if(score>=(b.warm_min!=null?b.warm_min:34))return{k:'warm',c:'#E9B968',l:'Warm'};return{k:'cold',c:'#8FB4EA',l:'Cold'};} // cutoffs come from the workspace rules (score_band), never hardcoded
+function leadScoreBucket(score){const b=(typeof leadScoringRulesLive==='function'?leadScoringRulesLive().bands:null)||{warm_min:34,hot_min:50};if(score>=(b.hot_min!=null?b.hot_min:50))return{k:'hot',c:'#F0947F',l:'Hot'};if(score>=(b.warm_min!=null?b.warm_min:34))return{k:'warm',c:'#E9B968',l:'Warm'};return{k:'cold',c:'#8FB4EA',l:'Cold'};} // cutoffs come from the workspace rules (score_band), never hardcoded
 const LEADS_DATA=[
   {signals:{email_opened:1,link_clicked:0,page_visit:0,demo_request:0},industry:'Retail',employeesSize:120,id:120,name:'Greg Mason',avatar:'GM',color:'#9D6C20',email:'greg@northpeak.io',phone:'+1 555-770-3321',company:'Northpeak Co',title:'Operations Lead',source:'Cold outreach',status:'Unqualified',score:28,estValue:'$4k',owner:'AM',ownerColor:'#5E92D8',created:'4 weeks ago',days:26,loc:'Boise, ID',tags:['cold'],archived:false,converted:false,deleted:true,deletedAt:Date.now()-26*864e5,deletedBy:'Alex Morgan',estValueNum:4000},
   {signals:{email_opened:0,link_clicked:0,page_visit:0,demo_request:0},id:103,name:'Priya Desai',avatar:'PD',color:'#148478',email:'priya@tallgrass.studio',phone:'+1 555-318-6620',company:'Tallgrass Studio',title:'Studio Manager',source:'API',status:'New',score:0,estValue:'$6k',estValueNum:6000,owner:'AM',ownerColor:'#5E92D8',created:'1h ago',days:0,loc:'',tags:[],archived:false,converted:false,createdVia:'api',notes:'Sent from the pricing page contact form. Asked about onboarding a team of 12.'}, // Lead API seed: created by POST /api/public/v1/leads; owner = the key's generator
@@ -12737,10 +12737,10 @@ const LEAD_SCORING_DEFAULTS={version:1,
     company_size_tiers:[{min_employees:1,max_employees:50,points:5},{min_employees:51,max_employees:500,points:15},{min_employees:501,max_employees:0,points:20}]},
   engagement:{email_opened_points:2,email_opened_cap:10,link_clicked_points:5,link_clicked_cap:15},
   behavior:{page_visit_points:3,page_visit_cap:12,demo_request_points:25,demo_request_cap:25},
-  bands:{warm_min:34,hot_min:67}};
+  bands:{warm_min:34,hot_min:50}};
 let _liveScoring=null; // live rule set, mirrored by App each render so the module-level engine can read it
 function leadScoringRulesLive(){return _liveScoring||LEAD_SCORING_DEFAULTS;}
-function scoreHotMin(){const b=leadScoringRulesLive().bands||{};return b.hot_min!=null?b.hot_min:67;}
+function scoreHotMin(){const b=leadScoringRulesLive().bands||{};return b.hot_min!=null?b.hot_min:50;}
 // Counts the backend scores engagement/behavior from (it reads the lead's activity timeline; the
 // prototype carries the same four counters on the lead record instead — see lead.signals).
 function leadSignal(rec,k){const s=(rec&&rec.signals)||{};return Math.max(0,parseInt(s[k],10)||0);}
