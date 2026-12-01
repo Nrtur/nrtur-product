@@ -22,18 +22,20 @@ Automations are trigger-based workflows. When something happens to a record (a c
 
 ## Behaviour and rules
 - **Engage hub tabs** (`features/engage/components/engageTabs.ts`): Sequences, Automations, Rules and Deliverability are live. Funnels, Forms, Templates and Ad leads render as inert "coming soon" tabs. Inside Rules, Assignment and Validation are inert. Inside Sequences, Push and In-app are inert. A deep link to a disabled tab falls back to the first live tab, which is Sequences. No tab is plan-gated or role-gated today (`lib/engagePlanEntitlement.ts` maps nothing).
-- **Triggers.** The backend catalog (`internal/modules/automations/triggers.go`) defines **64 triggers in 12 categories**. Only **9 are live**, meaning a producer writes an activity row that the dispatch tail matches (`dispatch/registry.go`):
+- **Triggers.** The backend catalog (`internal/modules/automations/triggers.go`) defines **64 triggers in 12 categories**. Only **11 are live**, meaning a producer writes an activity row that the dispatch tail matches (`dispatch/registry.go`):
   - `contact.created`: Contact created
   - `contact.updated`: Contact updated
   - `contact.status_changed`: Status changed
+  - `lead.created`: Lead created (a new lead from manual create, Quick add, the Lead API or Facebook Lead Ads; not a CSV import, Facebook's "Import past leads" or an automation's "Create / update lead" step)
   - `lead.status_changed`: Lead status changed
   - `lead.assigned`: Lead assigned
+  - `lead.ad_received`: New ad lead received (a new Facebook Lead Ads lead; it also fires `lead.created`)
   - `deal.stage_changed`: Deal stage changed
   - `deal.moved_to_stage`: Deal moved to <stage> (needs `trigger_config.stage_id`; `pipeline_id` is optional)
   - `sms.reply_received`: SMS reply received (inbound only)
   - `call.logged`: Call logged
-- **Triggers in the UI.** The picker (`TriggerPicker.tsx`) shows all 64 entries from `GET /flows/trigger-catalog`, but only those 9 can be selected. The other 55 render as greyed "Coming soon" tiles. The server accepts a non-live key on a draft but refuses to **activate** it. `deal.moved_to_stage` is the only trigger with a parameter control (a stage picker). The trigger drawer also offers an optional **enrollment condition** ("Only enroll records matching a condition"), stored as `cond`.
-- **The other 55 triggers are not wired**: Tag added/removed, Health score dropped, Birthday, Lead created/qualified/score reached/source is/converted, New ad lead received, all four Company triggers, Deal created/won/lost/value changed/inactive N days, the 3 Smart list triggers, Email received/opened/link clicked, No reply in N days, the 4 Task triggers, Meeting booked, Form submitted, the 7 Appointment triggers, Scheduled (cron), Date field reached, Webhook/Zapier, the 4 Behavioral triggers, the 6 Payments triggers and the 3 Custom object triggers.
+- **Triggers in the UI.** The picker (`TriggerPicker.tsx`) shows all 64 entries from `GET /flows/trigger-catalog`, but only those 11 can be selected. The other 53 render as greyed "Coming soon" tiles. The server accepts a non-live key on a draft but refuses to **activate** it. `deal.moved_to_stage` is the only trigger with a parameter control (a stage picker). The trigger drawer also offers an optional **enrollment condition** ("Only enroll records matching a condition"), stored as `cond`.
+- **The other 53 triggers are not wired**: Tag added/removed, Health score dropped, Birthday, Lead qualified/score reached/source is/converted, all four Company triggers, Deal created/won/lost/value changed/inactive N days, the 3 Smart list triggers, Email received/opened/link clicked, No reply in N days, the 4 Task triggers, Meeting booked, Form submitted, the 7 Appointment triggers, Scheduled (cron), Date field reached, Webhook/Zapier, the 4 Behavioral triggers, the 6 Payments triggers and the 3 Custom object triggers.
 - **There is no event bus.** A poller tails the `activities` table (`dispatch/tail.go`), and each trigger matches on activity type, channel, link entity type and metadata.
 - **Actions** (`GET /flows/action-catalog`, `actions.go`). These work: Assign to rep, Create task, Flag for review, Update a field, Add tag, Remove tag, Call webhook, Create / update lead, Convert lead, Create company, Create deal, Send email, Send SMS, Enroll in SMS sequence and Enroll in email sequence.
 - **Actions that do not work.** **Notify Slack** (`provider_not_configured:slack`, and no executor exists) and **Schedule meeting** (`not_implemented`) are in the catalog as unavailable. The app still lists them in the step picker with a "won't run" warning chip. The engine-internal `sequenceMessage` action is never offered.
@@ -132,11 +134,11 @@ Automations are trigger-based workflows. When something happens to a record (a c
 - `GET /automations/{id}/kill-switch`: the per-flow kill-switch and breaker state. The list reads `paused_reason` instead.
 - `GET /settings/flow-engine` and `PUT /settings/flow-engine`: the workspace-wide pause of the flow engine.
 - `POST /flows/timing/preview`: server-resolved send-time preview.
-- The 55 non-live triggers are in the catalog but cannot be activated.
+- The 53 non-live triggers are in the catalog but cannot be activated.
 
 ## Not built (lives in the vision design)
 - The Funnels, Forms, Templates (Email and SMS) and Ad leads tabs of the Engage hub; the Rules → Assignment and Validation sub-tabs.
-- 55 of the 64 triggers, including all the time-based ones (cron, date reached, deal inactive, no reply, task due or overdue), the webhook trigger and its URL or sample capture, tag triggers and the per-trigger parameter questions.
+- 53 of the 64 triggers, including all the time-based ones (cron, date reached, deal inactive, no reply, task due or overdue), the webhook trigger and its URL or sample capture, tag triggers and the per-trigger parameter questions.
 - These palette steps: Notify a teammate, Add a note, Generate report, Remove from sequence, Send push, Send in-app, Notify Slack, Schedule meeting, Split test (percentage), Map webhook fields; the email/SMS template pickers on send steps.
 - The "When this runs" per-flow execution window (Workspace hours, Custom or Always 24/7).
 - The Logs sub-tab (cross-automation run log with filters and CSV export).
@@ -147,7 +149,7 @@ Automations are trigger-based workflows. When something happens to a record (a c
 - Push and in-app frequency caps; the seeded cold-contact finder with win-back and sunset actions.
 
 ## Known gaps
-- **The app shows triggers and actions that do not work, and the trimmed design does not.** The trigger picker still renders the 55 non-live triggers as "Coming soon". The step picker still offers Slack and Schedule meeting with a "won't run" chip. Either the app hides them or it keeps a disabled state the design no longer shows.
+- **The app shows triggers and actions that do not work, and the trimmed design does not.** The trigger picker still renders the 53 non-live triggers as "Coming soon". The step picker still offers Slack and Schedule meeting with a "won't run" chip. Either the app hides them or it keeps a disabled state the design no longer shows.
 - **Re-engagement does nothing yet.** The rule is stored by `PUT /settings/automation-guardrails`, but the sweep that would act on it is not built (`service/guardrails.go`). The cold-contact finder has no data source and renders an explanatory empty state. The win-back picker lists automations only, and its copy says sequences arrive "once the sequence API ships", which is stale because the sequence API is live.
 - **The transactional exemption toggle saves but has no effect.**
 - **The Engage destination description is stale.** `components/layout/destinations.ts` still says "Sequences, automations, funnels, forms & templates".
