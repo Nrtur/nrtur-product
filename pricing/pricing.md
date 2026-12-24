@@ -87,7 +87,7 @@ How the limits are measured:
 
 SSO and audit log are set per tier but have no product surface yet. **Private records** (`private_records`) is approved (not built yet) in [`proposals/2026-11-private-mailboxes-and-records.md`](../proposals/2026-11-private-mailboxes-and-records.md); private mailboxes are on every plan that has mailboxes and need no feature flag. **API access** will be used first by the Lead API (approved in [`proposals/2026-10-lead-api.md`](../proposals/2026-10-lead-api.md), not built yet): a per-workspace key that lets outside systems create leads.
 
-**AI apps** is proposed (not built yet) in [`proposals/2026-12-ai-apps.md`](../proposals/2026-12-ai-apps.md): it uses the same `api_access` feature and has no extra price.
+**AI apps** is proposed (not built yet) in [`proposals/2026-12-ai-apps.md`](../proposals/2026-12-ai-apps.md): it uses the same `api_access` feature and has no extra price. One exception to the rule that `read_only` turns every feature off: AI apps that are already connected can still read there, but can't change anything.
 
 Enforcement: every limit, feature and the automated-sends meter is **enforced** (`entitlements.Boot()`):
 - **Records on paid plans** warn at 80%. The save that crosses the line is allowed, and every save beyond it is refused. Imports stop at the line.

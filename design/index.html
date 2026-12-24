@@ -15839,7 +15839,7 @@ const AI_APPS_GUIDES=[
   {k:'claude',l:'Claude',steps:['Copy the address above.','In Claude, open Connectors, click Add, then Add custom connector. Paste the address.','Click Connect, sign in to nrtur and press Allow.'],note:'On a Claude Team or Enterprise plan, an Owner of your Claude account adds nrtur first.'},
   {k:'chatgpt',l:'ChatGPT',steps:['Copy the address above.','In ChatGPT on the web, open Plugins, click the plus button, then Add custom MCP server. Paste the address and choose OAuth.','Create it as a plugin, sign in to nrtur and press Allow.'],note:'Your ChatGPT plan must allow custom servers. In a company account, an admin may need to add it.'},
   {k:'gemini',l:'Gemini',steps:['Copy the address above.','In Gemini on the web, open Connectors and click Custom. Paste the address.','Click Connect, sign in to nrtur and press Allow.'],note:'Google does not offer this for every account or country yet. If you don’t see Custom, your account can’t add it.'},
-  {k:'other',l:'Other apps',steps:['Copy the address above.','In your AI app, find where to add an MCP server or a custom connector. Paste the address and choose OAuth if it asks.','Sign in to nrtur and press Allow.'],note:'The app must support remote MCP servers with OAuth sign-in. We test Claude, ChatGPT and Gemini. Other apps may work, but we can’t promise it.'},
+  {k:'other',l:'Other apps',steps:['Copy the address above.','In your AI app, find where to add an MCP server or a custom connector. Paste the address and choose OAuth if it asks.','Sign in to nrtur and press Allow.'],note:'The app must support remote MCP servers with OAuth sign-in. We test Claude, ChatGPT and Gemini. Other apps may work, but we can’t promise it. An owner or admin must allow “Any other app” first.'},
 ];
 const AI_APPS_VIEWS=[{k:'on',l:'On'},{k:'off',l:'Off (first visit)'},{k:'none',l:'No connections'},{k:'readall',l:'Read only for everyone'},{k:'member',l:'Member view'},{k:'memberoff',l:'Member, off'},{k:'team',l:'Solo/Team (gated)'},{k:'readonly',l:'Read-only workspace'}];
 const AI_APPS_SEED=[
@@ -15853,15 +15853,17 @@ const AI_APPS_LOG=[
   ['Yesterday 16:18','c2','change','Tried to change a deal stage',null,'Read only'],['Yesterday 16:17','c2','read','Listed deals',null,'ok'],['Yesterday 09:41','c1','change','Changed a lead status','Priya Desai','ok'],
   ['Yesterday 09:40','c1','read','Listed leads',null,'ok'],['Dec 21, 11:02','c1','read','Listed tasks',null,'ok'],['Dec 21, 11:01','c1','read','Searched records',null,'Too many requests'],
 ].map((r,i)=>({id:'al'+i,at:r[0],conn:r[1],kind:r[2],what:r[3],rec:r[4],res:r[5]}));
-const _aiApps={view:'on',on:true,readAll:false,conns:AI_APPS_SEED.slice(),subs:new Set()};
+const AI_KNOWN=['Claude','ChatGPT','Gemini'];
+const _aiApps={view:'on',on:true,readAll:false,any:false,allowed:AI_KNOWN.slice(),conns:AI_APPS_SEED.slice(),subs:new Set()};
+function aiAppOk(app){return AI_KNOWN.indexOf(app)>=0?_aiApps.allowed.indexOf(app)>=0:_aiApps.any;}
 function _aiSet(p){Object.assign(_aiApps,p);_aiApps.subs.forEach(f=>f());}
-function aiAppsPick(v){_aiSet({view:v,on:!(v==='off'||v==='memberoff'),readAll:v==='readall',conns:(v==='off'||v==='memberoff'||v==='none')?[]:AI_APPS_SEED.slice()});}
+function aiAppsPick(v){_aiSet({view:v,on:!(v==='off'||v==='memberoff'),readAll:v==='readall',any:false,allowed:AI_KNOWN.slice(),conns:(v==='off'||v==='memberoff'||v==='none')?[]:AI_APPS_SEED.slice()});}
 try{window.__nrturAiApps=aiAppsPick;}catch(e){}
 function useAiApps(){const [,b]=React.useReducer(x=>x+1,0);React.useEffect(()=>{_aiApps.subs.add(b);return()=>{_aiApps.subs.delete(b);};},[]);return _aiApps;}
 function useAiAppsGate(st){const bc=React.useContext(BillingContext);const tier=st.view==='team'?'team':(bc.billingState==='trial'?'trial':((bc.sub||BILLING_SUB_SEED).tier));return{readOnly:st.view==='readonly'||capWorkspaceReadOnly(bc),gated:tier==='solo'||tier==='team',tier};}
-const AI_CAN_READ='Leads, contacts, companies, deals, tasks, notes, calls and text messages that you can see';
+const AI_CAN_READ='Leads, contacts, companies, deals, tasks, notes, calls (not recordings or voicemails) and text messages that you can see';
 const AI_CAN_CHANGE='Add notes and tasks. Create and edit leads, contacts, companies and deals';
-const AI_CANT='Delete anything, send emails or texts, make calls, read emails, or open settings and billing';
+const AI_CANT='Delete anything, send emails or texts itself, change an email or phone that is already saved, make calls, read emails, or open settings and billing';
 function AiAccessChip({access}){const c=access==='change';return(<span className={'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-medium ring-1 shrink-0 '+(c?'text-brand-300 bg-brand-500/10 ring-brand-500/25':'text-white/65 bg-white/[0.05] ring-white/[0.10]')}>{c?<I.Edit size={10}/>:<I.Eye size={10}/>}{c?'Read and make changes':'Read only'}</span>);}
 function AiPerm({ok,children}){return(<li className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-white/75"><span className={'mt-0.5 shrink-0 '+(ok?'text-emerald-300':'text-white/40')}>{ok?<I.Check size={13} stroke={2.4}/>:<I.X size={13}/>}</span><span>{children}</span></li>);}
 // Small card on Settings › Integrations. It only shows the state and opens the page.
@@ -15907,6 +15909,9 @@ function SettingsAiAppsPage({goTo}){
   const turnOn=()=>openConfirm({title:'Turn on AI apps?',body:'People in this workspace can then connect their own AI app. The data they ask about goes to the company that makes that AI app. Each person sees only what they can already see in nrtur.',confirmLabel:'Turn on',onConfirm:()=>{_aiSet({on:true});custToast('AI apps are on');}});
   const turnOff=()=>openConfirm({title:'Turn off AI apps?',body:'Every connection in this workspace stops working right away. Nothing in nrtur is deleted. If you turn it on again, the same connections work again.',confirmLabel:'Turn off',danger:true,onConfirm:()=>{_aiSet({on:false});custToast('AI apps are off');}});
   const remove=(c)=>{const mine=c.who===CURRENT_USER.name;openConfirm({title:mine?'Remove your '+c.app+' connection?':'Remove '+c.who+'’s '+c.app+' connection?',body:(mine?'It stops working right away. To use it again, connect again from '+c.app+'.':'It stops working right away. While AI apps are on, '+c.who+' can connect again.'),confirmLabel:'Remove',danger:true,onConfirm:()=>{_aiSet({conns:_aiApps.conns.filter(x=>x.id!==c.id)});custToast('Connection removed');}});};
+  const toggleApp=(a,on)=>{const n=st.conns.filter(c=>c.app===a).length;const go=()=>{_aiSet({allowed:on?_aiApps.allowed.filter(x=>x!==a):AI_KNOWN.filter(x=>x===a||_aiApps.allowed.indexOf(x)>=0)});custToast(on?a+' is no longer allowed':a+' is allowed');};
+    if(on&&n)openConfirm({title:'Stop allowing '+a+'?',body:(n===1?'1 connection stops':n+' connections stop')+' working right away. It works again if you allow '+a+' again.',confirmLabel:'Stop allowing',danger:true,onConfirm:go});else go();};
+  const toggleAny=()=>{if(st.any){_aiSet({any:false});custToast('Other apps are no longer allowed');return;}openConfirm({title:'Allow any AI app?',body:'People can then connect apps that nrtur doesn’t know. A fake app could get everything that person can see. Allow this only if your team needs another app.',confirmLabel:'Allow any app',danger:true,onConfirm:()=>{_aiSet({any:true});custToast('Any app is allowed');}});};
   const step=(n,t)=>(<li className="flex items-start gap-3 text-[12.5px] text-white/75 leading-relaxed"><span className="w-5 h-5 rounded-full bg-white/[0.06] ring-1 ring-white/[0.10] text-[11px] font-semibold text-white/70 flex items-center justify-center shrink-0">{n}</span><span>{t}</span></li>);
   return(
     <SettingsShell active="settings-ai-apps" goTo={goTo} subtitle="Use nrtur from Claude, ChatGPT, Gemini and other AI apps.">
@@ -15922,6 +15927,13 @@ function SettingsAiAppsPage({goTo}){
         {isAdmin&&st.on&&<div className="mt-4 flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
           <div className="min-w-0 flex-1"><p className="text-[12.5px] text-white/85 font-medium">Read only for everyone</p><p className="text-[11.5px] text-white/50 mt-0.5">When on, no AI app can change anything, even if a person allowed changes.</p></div>
           <span aria-label="Read only for everyone"><Toggle on={st.readAll} onChange={v=>{_aiSet({readAll:v});custToast(v?'AI apps can now only read':'Changes are allowed again');}} disabled={g.readOnly}/></span>
+        </div>}
+        {isAdmin&&st.on&&<div className="mt-2 px-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]" data-ai-apps-allowed>
+          <p className="text-[12.5px] text-white/85 font-medium">Allowed AI apps</p><p className="text-[11.5px] text-white/50 mt-0.5">People can connect only these apps. If you turn one off, its connections stop right away.</p>
+          <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2">
+            {AI_KNOWN.map(a=>{const on=st.allowed.indexOf(a)>=0;const lastOne=on&&st.allowed.length===1;return(<label key={a} title={lastOne?'Keep at least one. To stop all AI apps, use the switch above.':undefined} className="inline-flex items-center gap-2 text-[12.5px] text-white/80 cursor-pointer"><input type="checkbox" checked={on} disabled={g.readOnly||lastOne} onChange={()=>toggleApp(a,on)} className="accent-emerald-600"/>{a}</label>);})}
+            <label className="inline-flex items-center gap-2 text-[12.5px] text-white/80 cursor-pointer"><input type="checkbox" checked={st.any} disabled={g.readOnly} onChange={()=>toggleAny()} className="accent-emerald-600"/>Any other app</label>
+          </div>
         </div>}
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
           <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can</p><ul className="flex flex-col gap-2"><AiPerm ok>{'Read '+AI_CAN_READ.charAt(0).toLowerCase()+AI_CAN_READ.slice(1)}</AiPerm><AiPerm ok>{AI_CAN_CHANGE}</AiPerm></ul></div>
@@ -15950,7 +15962,7 @@ function SettingsAiAppsPage({goTo}){
           {conns.map((c,i)=>(<div key={c.id} className={['flex items-center gap-x-3 gap-y-2 px-3 py-2.5 flex-wrap',i<conns.length-1?'border-b border-white/[0.04]':''].join(' ')}>
             <span className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{background:c.color}}>{c.code}</span>
             <div className="flex-1 min-w-[180px]"><p className="text-[12.5px] text-white/85 font-medium">{c.app} <span className="font-normal text-white/50">· {c.who}{c.who===CURRENT_USER.name?' (you)':''}</span></p><p className="text-[11.5px] text-white/50">Connected {c.on} · Last used {c.last}</p></div>
-            <AiAccessChip access={(st.readAll||g.readOnly)?'read':c.access}/>
+            {!aiAppOk(c.app)?<span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium ring-1 shrink-0 text-amber-200 bg-amber-500/10 ring-amber-500/25">Not allowed</span>:<AiAccessChip access={(st.readAll||g.readOnly)?'read':c.access}/>}
             <button onClick={()=>remove(c)} className="px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-red-300 hover:bg-red-500/10 transition-all shrink-0">Remove</button>
           </div>))}
         </div>:<p className="text-[12px] text-white/55 px-3 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">{isAdmin?'Nobody has connected an AI app yet.':'You haven’t connected an AI app yet.'}</p>}
@@ -15962,7 +15974,7 @@ function SettingsAiAppsPage({goTo}){
   );
 }
 // The Allow screen (page id connect-ai-app). The AI app opens it in the browser; a signed-out person signs in first, then lands here.
-const AI_ALLOW_STATES=[['ok','Claude'],['chatgpt','ChatGPT'],['gemini','Gemini'],['readall','Read only for everyone'],['unknown','Unknown app'],['twows','Two workspaces'],['offadmin','Off, owner or admin'],['offmember','Off, member'],['plan','Plan without AI apps'],['readonly','Read-only workspace'],['bad','Broken link']];
+const AI_ALLOW_STATES=[['ok','Claude'],['chatgpt','ChatGPT'],['gemini','Gemini'],['readall','Read only for everyone'],['unknown','Unknown app (any app allowed)'],['naadmin','App not allowed, owner or admin'],['namember','App not allowed, member'],['twows','Two workspaces'],['offadmin','Off, owner or admin'],['offmember','Off, member'],['plan','Plan without AI apps'],['readonly','Read-only workspace'],['bad','Broken link']];
 function ConnectAiAppPage({goTo,nav}){
   const [state,setState]=React.useState((nav&&nav.state)||'ok');
   const [access,setAccess]=React.useState('read');
@@ -15988,6 +16000,8 @@ function ConnectAiAppPage({goTo,nav}){
   if(state==='bad')return msg(I.AlertTriangle,AMB,'This link doesn’t work','It may be old or already used. Go back to your AI app and connect again.','Open nrtur',()=>goTo('dashboard'));
   if(state==='offmember')return msg(I.Lock,GRY,'AI apps are off','Ask an owner or admin of Bloom Co to turn them on. Then connect again.','Open nrtur',()=>goTo('dashboard'));
   if(state==='offadmin')return msg(I.Lock,GRY,'AI apps are off','You can turn them on for Bloom Co. People can then connect their own AI app. The data they ask about goes to the company that makes that AI app.','Turn on and continue',()=>{_aiSet({on:true});setState('ok');});
+  if(state==='naadmin')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','nrtur doesn’t know this app. The request comes from sales-helper.example. If you trust it, allow it in Settings › AI apps, then connect again.','Open AI apps settings');
+  if(state==='namember')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','Ask an owner or admin of Bloom Co. If you didn’t start this yourself, close this page.','Open nrtur',()=>goTo('dashboard'));
   if(state==='plan')return msg(I.CreditCard,AMB,'Your plan doesn’t include AI apps','They’re available on the Pro and Business plans.'+(effCanManageBilling()?'':' Ask your workspace owner.'),effCanManageBilling()?'See plans':'Open nrtur',()=>goTo(effCanManageBilling()?'settings-billing':'dashboard'));
   if(state==='readonly')return msg(I.CreditCard,AMB,'This workspace is read-only',effCanManageBilling()?'Choose a plan to connect an AI app.':'Your workspace owner needs to choose a plan before you can connect an AI app.',effCanManageBilling()?'See plans':'Open nrtur',()=>goTo(effCanManageBilling()?'settings-billing':'dashboard'));
   const opt=(k,t,d)=>{const on=eff===k;const dis=forced&&k==='change';return(<button type="button" role="radio" aria-checked={on} disabled={dis} onClick={()=>setAccess(k)} className={['w-full text-left flex items-start gap-3 px-3.5 py-3 rounded-xl border transition-all disabled:opacity-45 disabled:cursor-not-allowed',on?'bg-brand-500/10 border-brand-500/40':'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.05]'].join(' ')}>
