@@ -8,3 +8,4 @@ A decision is changed by adding a new dated entry that supersedes the old one. T
 |---|---|
 | [2026-09-billing-and-limits.md](2026-09-billing-and-limits.md) | Plans, seats, add-ons, sends, trial, cancellation, plan switching |
 | [2026-10-product-scope.md](2026-10-product-scope.md) | Design/docs reset: what the synced design covers, roles, vision archive |
+| [2026-12-do-not-contact.md](2026-12-do-not-contact.md) | What a do-not-contact entry or an unsubscribe blocks when a person sends |

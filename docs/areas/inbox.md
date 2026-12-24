@@ -70,6 +70,17 @@ There are two stop lists. The workspace suppression list (`suppressions`, `/supp
 - **Calls:** not blocked. No voice path reads either list; `calls` rows are stored but never enforced.
 - In the app, the only UI-side checks are the contact page's quick actions (disabled by the matching suppression row; see `contacts.md`) and the stage bulk flows' consent check. The inbox composers, the New SMS modal and the dialer check no suppression list. The one exception is the SMS thread: it reflects a STOP opt-out by locking its composer and showing an "Opted out" chip on the conversation row. A New SMS to an opted-out number is refused by the server (409 `TELEPHONY_RECIPIENT_OPTED_OUT`).
 
+**Do-not-contact rules for manual sends** (decided 2026-12-24, see [2026-12-do-not-contact.md](../../decisions/2026-12-do-not-contact.md); backend change pending SCRUM-1436, app messages pending SCRUM-1438). Until release, the "not blocked" lines above still describe the live app.
+- The server checks the workspace suppression list on every manual email, text and outbound call, on web, mobile and the API.
+- Any matching row blocks a new email, a forward, a text and a call, including a marketing-only unsubscribe.
+- A reply to somebody who wrote to us in that thread is allowed after a marketing-only unsubscribe. A row that covers all messages, not only marketing, blocks the reply too.
+- One blocked person in To, Cc or Bcc refuses the whole email, and the error names the blocked people.
+- An `all` row on one of a person's addresses blocks their other addresses too. Deleting the contact or lead does not lift the block; removing the row does.
+- Scheduled emails are checked when they are scheduled and again when they are due.
+- A blocked text or call costs nothing. On a blocked call the rep hears a spoken message.
+- STOP works as before and is checked first. A STOP from one of a person's numbers also blocks manual texts to their other numbers.
+- If the list cannot be read, nothing is sent and the user is asked to try again.
+
 **Routing (built)**
 - Inbound email and SMS are matched to contacts by email address or phone number (`contact_identifiers`). Unknown senders stay unmatched, and no lead is created automatically.
 - An inbound reply on a thread that a sequence sent ends that enrollment (inbox inbound observer). Email and SMS write timeline activities that link back to the thread.
@@ -124,8 +135,8 @@ There are two stop lists. The workspace suppression list (`suppressions`, `/supp
 - No draft list or management exists beyond Save draft (drafts appear in the provider's Drafts folder after sync).
 - SMS list previews lack message text, and `contactName` is not yet filled by the backend, so rows show the number with a "CRM" badge.
 - The `inbox_labels` cap is unlimited on every tier today, so the label cap gate never triggers.
-- **Compliance gap: manual email to a suppressed address is not blocked.** A recipient who unsubscribed, or who has an email or `all` (do-not-contact) suppression row, can still be emailed from compose, reply or forward: neither `inbox/send.go` nor the composers check the suppression list. Only automation and sequence sends are gated. Needs a server-side check at send time (`features/deals/lib/stageConsentGuard.ts` documents the same hole).
-- **Compliance gap: manual SMS and calls ignore the suppression list.** Manual SMS is refused only after an inbound STOP (`sms_suppressions`); an SMS or `all` row added from Communication preferences does not block it. No call path checks suppression at all, so a `calls` row is never enforced.
+- **Compliance gap: manual email to a suppressed address is not blocked.** A recipient who unsubscribed, or who has an email or `all` (do-not-contact) suppression row, can still be emailed from compose, reply or forward: neither `inbox/send.go` nor the composers check the suppression list. Only automation and sequence sends are gated. Needs a server-side check at send time (`features/deals/lib/stageConsentGuard.ts` documents the same hole). Fix pending release: SCRUM-1436.
+- **Compliance gap: manual SMS and calls ignore the suppression list.** Manual SMS is refused only after an inbound STOP (`sms_suppressions`); an SMS or `all` row added from Communication preferences does not block it. No call path checks suppression at all, so a `calls` row is never enforced. Fix pending release: SCRUM-1436.
 - The inbox status footer counts only `status === "error"` as "reconnect needed" (`InboxWorkspace.tsx`). An account in the needs-reconnect state (expired or failed grant) still reads "live sync".
 - Microsoft 365 / Outlook is rendered as a disabled "coming soon" card in the connect screens; per the Soon rule it is left out of the design.
 - The app has screens the prototype does not: the Reconnect flow, the sequence chip and line, and the unsubscribe page. (The prototype shows per-mailbox sync states and the status footer through a demo toggle, not a real reconnect.)
