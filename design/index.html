@@ -15851,7 +15851,7 @@ const AI_APPS_LOG=[
   ['12 min ago','c1','change','Added a note','Priya Desai','ok'],['13 min ago','c1','read','Opened a lead','Priya Desai','ok'],['14 min ago','c1','read','Searched records',null,'ok'],
   ['2h ago','c1','change','Created a task','Priya Desai','ok'],['2h ago','c1','read','Listed deals',null,'ok'],['Yesterday 16:20','c2','read','Opened the pipeline forecast',null,'ok'],
   ['Yesterday 16:18','c2','change','Tried to change a deal stage',null,'Read only'],['Yesterday 16:17','c2','read','Listed deals',null,'ok'],['Yesterday 09:41','c1','change','Changed a lead status','Priya Desai','ok'],
-  ['Yesterday 09:40','c1','read','Listed leads',null,'ok'],['Dec 21, 11:02','c1','read','Listed tasks',null,'ok'],['Dec 21, 11:01','c1','read','Searched records',null,'Too many requests'],
+  ['Yesterday 09:40','c1','read','Listed leads',null,'ok'],['Dec 21, 15:30','c1','change','Tried to change a lead status',null,'Automation running'],['Dec 21, 11:02','c1','read','Listed tasks',null,'ok'],['Dec 21, 11:01','c1','read','Searched records',null,'Too many requests'],
 ].map((r,i)=>({id:'al'+i,at:r[0],conn:r[1],kind:r[2],what:r[3],rec:r[4],res:r[5]}));
 const AI_KNOWN=['Claude','ChatGPT','Gemini'];
 const _aiApps={view:'on',on:true,readAll:false,any:false,allowed:AI_KNOWN.slice(),conns:AI_APPS_SEED.slice(),subs:new Set()};
@@ -15863,7 +15863,7 @@ function useAiApps(){const [,b]=React.useReducer(x=>x+1,0);React.useEffect(()=>{
 function useAiAppsGate(st){const bc=React.useContext(BillingContext);const tier=st.view==='team'?'team':(bc.billingState==='trial'?'trial':((bc.sub||BILLING_SUB_SEED).tier));return{readOnly:st.view==='readonly'||capWorkspaceReadOnly(bc),gated:tier==='solo'||tier==='team',tier};}
 const AI_CAN_READ='Leads, contacts, companies, deals, tasks, notes, calls (not recordings or voicemails) and text messages that you can see';
 const AI_CAN_CHANGE='Add notes and tasks. Create and edit leads, contacts, companies and deals';
-const AI_CANT=['Delete anything, or send emails or texts itself','Add or change an email or phone on an existing record, or change the main contact on an existing deal','Make a private record shared, or change its owner','Make calls, read emails, or open settings and billing'];
+const AI_CANT=['Delete anything, or send emails or texts itself','Add or change an email or phone on an existing record, or change the main contact on an existing deal','Change who can see a record, or the owner of a private record','Create or edit tasks for other people','Edit a record while an automation running on it can still send an email or text','Make calls, read emails, or open settings and billing'];
 function AiAccessChip({access}){const c=access==='change';return(<span className={'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-medium ring-1 shrink-0 '+(c?'text-brand-300 bg-brand-500/10 ring-brand-500/25':'text-white/65 bg-white/[0.05] ring-white/[0.10]')}>{c?<I.Edit size={10}/>:<I.Eye size={10}/>}{c?'Read and make changes':'Read only'}</span>);}
 function AiPerm({ok,children}){return(<li className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-white/75"><span className={'mt-0.5 shrink-0 '+(ok?'text-emerald-300':'text-white/40')}>{ok?<I.Check size={13} stroke={2.4}/>:<I.X size={13}/>}</span><span>{children}</span></li>);}
 // Small card on Settings › Integrations. It only shows the state and opens the page.
