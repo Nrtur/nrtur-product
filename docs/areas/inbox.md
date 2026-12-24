@@ -70,16 +70,19 @@ There are two stop lists. The workspace suppression list (`suppressions`, `/supp
 - **Calls:** not blocked. No voice path reads either list; `calls` rows are stored but never enforced.
 - In the app, the only UI-side checks are the contact page's quick actions (disabled by the matching suppression row; see `contacts.md`) and the stage bulk flows' consent check. The inbox composers, the New SMS modal and the dialer check no suppression list. The one exception is the SMS thread: it reflects a STOP opt-out by locking its composer and showing an "Opted out" chip on the conversation row. A New SMS to an opted-out number is refused by the server (409 `TELEPHONY_RECIPIENT_OPTED_OUT`).
 
-**Do-not-contact rules for manual sends** (decided 2026-12-24, see [2026-12-do-not-contact.md](../../decisions/2026-12-do-not-contact.md); backend change pending SCRUM-1436, app messages pending SCRUM-1438). Until release, the "not blocked" lines above still describe the live app.
-- The server checks the workspace suppression list on every manual email, text and outbound call, on web, mobile and the API.
-- Any matching row blocks a new email, a forward, a text and a call, including a marketing-only unsubscribe.
-- A reply to somebody who wrote to us in that thread is allowed after a marketing-only unsubscribe. A row that covers all messages, not only marketing, blocks the reply too.
-- One blocked person in To, Cc or Bcc refuses the whole email, and the error names the blocked people.
-- An `all` row on one of a person's addresses blocks their other addresses too. Deleting the contact or lead does not lift the block; removing the row does.
-- Scheduled emails are checked when they are scheduled and again when they are due.
-- A blocked text or call costs nothing. On a blocked call the rep hears a spoken message.
-- STOP works as before and is checked first. A STOP from one of a person's numbers also blocks manual texts to their other numbers.
-- If the list cannot be read, nothing is sent and the user is asked to try again.
+**Do-not-contact rules for manual sends** (decided 2026-12-24, see [2026-12-do-not-contact.md](../../decisions/2026-12-do-not-contact.md); backend change pending SCRUM-1436, app messages pending SCRUM-1438). The app messages go live before or together with the backend change. Until then, the "not blocked" lines above still describe the live app.
+- The server checks the workspace suppression list on every manual email, text and outbound call sent through nrtur, on web, mobile and the API. The `mailto:` links on the lead page and in the contact page's About panel open the computer's mail app and skip the check (see Known gaps).
+- A row blocks its own channel; an `all` row blocks every channel. An email unsubscribe writes an `email` row, so it blocks new emails and forwards, and does not block texts or calls. Those are blocked only by an `sms`, `calls` or `all` row, and texts also by STOP.
+- An email reply to somebody who wrote to us in that thread is allowed after a marketing-only unsubscribe. A row that covers all messages, not only marketing, blocks the reply too. This exception is for email only: a text is checked the same way whether or not it answers one.
+- An unsubscribe made by the person is permanent: removing it is refused with 422 `SUPPRESSION_PERMANENT`. A row added by an owner or admin can be removed, and removing it lifts the block.
+- One blocked person in To, Cc or Bcc refuses the whole email. The answer is 409 `SUPPRESSED`, and `details[]` names each blocked person, the reason and the field.
+- A row on any of a person's addresses counts for all of them on that channel. For example, an `email` row on an old lead email also blocks the contact's current email. An `all` row on any address blocks every channel.
+- "A person" here is every contact and lead that shares the address. So one lead's `calls` or `all` row also blocks calls to an office line that other leads share.
+- Deleting the contact or lead does not lift the block.
+- Scheduled emails are checked when they are scheduled and again when they are due. If one is refused when it is due, it is marked `failed` with the reason. Nobody is asked to try again.
+- A blocked text (409 `SUPPRESSED`) or call costs nothing. On a blocked call the rep hears a spoken message.
+- STOP works as before and is checked first (409 `TELEPHONY_RECIPIENT_OPTED_OUT`). A STOP from one of a person's numbers also blocks manual texts to their other numbers. Those answer 409 `SUPPRESSED` with reason `unsubscribed`. There is no row in the list to remove: only START from the number that sent STOP lifts it. Today the SMS thread shows this case as "Couldn't deliver" (`smsView.ts`; SCRUM-1438).
+- If the list cannot be read, nothing is sent: 503 `SUPPRESSION_CHECK_UNAVAILABLE`, and the user is asked to try again. A call gets a spoken "try again" message. A scheduled email that is due tries the list again for about 20 seconds and is then marked `failed`.
 
 **Routing (built)**
 - Inbound email and SMS are matched to contacts by email address or phone number (`contact_identifiers`). Unknown senders stay unmatched, and no lead is created automatically.
@@ -137,6 +140,7 @@ There are two stop lists. The workspace suppression list (`suppressions`, `/supp
 - The `inbox_labels` cap is unlimited on every tier today, so the label cap gate never triggers.
 - **Compliance gap: manual email to a suppressed address is not blocked.** A recipient who unsubscribed, or who has an email or `all` (do-not-contact) suppression row, can still be emailed from compose, reply or forward: neither `inbox/send.go` nor the composers check the suppression list. Only automation and sequence sends are gated. Needs a server-side check at send time (`features/deals/lib/stageConsentGuard.ts` documents the same hole). Fix pending release: SCRUM-1436.
 - **Compliance gap: manual SMS and calls ignore the suppression list.** Manual SMS is refused only after an inbound STOP (`sms_suppressions`); an SMS or `all` row added from Communication preferences does not block it. No call path checks suppression at all, so a `calls` row is never enforced. Fix pending release: SCRUM-1436.
+- **Compliance gap: two `mailto:` links skip the server check.** The email link on the lead page (`LeadDetailView.tsx`) and the mail icon in the contact page's About panel (`RecordProperties.tsx`) open the computer's mail app, so SCRUM-1436 does not cover them. Fix pending: SCRUM-1438.
 - The inbox status footer counts only `status === "error"` as "reconnect needed" (`InboxWorkspace.tsx`). An account in the needs-reconnect state (expired or failed grant) still reads "live sync".
 - Microsoft 365 / Outlook is rendered as a disabled "coming soon" card in the connect screens; per the Soon rule it is left out of the design.
 - The app has screens the prototype does not: the Reconnect flow, the sequence chip and line, and the unsubscribe page. (The prototype shows per-mailbox sync states and the status footer through a demo toggle, not a real reconnect.)
