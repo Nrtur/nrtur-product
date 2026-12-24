@@ -64,7 +64,7 @@ Plan limits are checked **before** role checks where both apply. For example, se
 
 ## Proposed (under review)
 
-- **AI apps:** owner and admin turn it on or off, choose which AI apps are allowed, see and remove every connection, and see Recent AI actions; every member can connect their own AI app and remove it. The AI has the same rights as the person, without delete, direct sending, changing an existing email or phone, reading emails, settings or billing. See [../proposals/2026-12-ai-apps.md](../proposals/2026-12-ai-apps.md).
+- **AI apps:** owner and admin turn it on or off, choose which AI apps are allowed, see and remove every connection, and see Recent AI actions; every member can connect their own AI app and remove it. The AI has the same rights as the person, without delete, direct sending, adding or changing an email or phone on an existing record, changing the main contact on an existing deal, changing who can see a record, reading emails, settings or billing. See [../proposals/2026-12-ai-apps.md](../proposals/2026-12-ai-apps.md).
 
 ## Known gaps (code, not design)
 

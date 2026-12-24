@@ -15863,7 +15863,7 @@ function useAiApps(){const [,b]=React.useReducer(x=>x+1,0);React.useEffect(()=>{
 function useAiAppsGate(st){const bc=React.useContext(BillingContext);const tier=st.view==='team'?'team':(bc.billingState==='trial'?'trial':((bc.sub||BILLING_SUB_SEED).tier));return{readOnly:st.view==='readonly'||capWorkspaceReadOnly(bc),gated:tier==='solo'||tier==='team',tier};}
 const AI_CAN_READ='Leads, contacts, companies, deals, tasks, notes, calls (not recordings or voicemails) and text messages that you can see';
 const AI_CAN_CHANGE='Add notes and tasks. Create and edit leads, contacts, companies and deals';
-const AI_CANT='Delete anything, send emails or texts itself, change an email or phone that is already saved, make calls, read emails, or open settings and billing';
+const AI_CANT=['Delete anything, or send emails or texts itself','Add or change an email or phone on an existing record, or change the main contact on an existing deal','Make a private record shared, or change its owner','Make calls, read emails, or open settings and billing'];
 function AiAccessChip({access}){const c=access==='change';return(<span className={'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-medium ring-1 shrink-0 '+(c?'text-brand-300 bg-brand-500/10 ring-brand-500/25':'text-white/65 bg-white/[0.05] ring-white/[0.10]')}>{c?<I.Edit size={10}/>:<I.Eye size={10}/>}{c?'Read and make changes':'Read only'}</span>);}
 function AiPerm({ok,children}){return(<li className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-white/75"><span className={'mt-0.5 shrink-0 '+(ok?'text-emerald-300':'text-white/40')}>{ok?<I.Check size={13} stroke={2.4}/>:<I.X size={13}/>}</span><span>{children}</span></li>);}
 // Small card on Settings › Integrations. It only shows the state and opens the page.
@@ -15911,7 +15911,7 @@ function SettingsAiAppsPage({goTo}){
   const remove=(c)=>{const mine=c.who===CURRENT_USER.name;openConfirm({title:mine?'Remove your '+c.app+' connection?':'Remove '+c.who+'’s '+c.app+' connection?',body:(mine?'It stops working right away. To use it again, connect again from '+c.app+'.':'It stops working right away. While AI apps are on, '+c.who+' can connect again.'),confirmLabel:'Remove',danger:true,onConfirm:()=>{_aiSet({conns:_aiApps.conns.filter(x=>x.id!==c.id)});custToast('Connection removed');}});};
   const toggleApp=(a,on)=>{const n=st.conns.filter(c=>c.app===a).length;const go=()=>{_aiSet({allowed:on?_aiApps.allowed.filter(x=>x!==a):AI_KNOWN.filter(x=>x===a||_aiApps.allowed.indexOf(x)>=0)});custToast(on?a+' is no longer allowed':a+' is allowed');};
     if(on&&n)openConfirm({title:'Stop allowing '+a+'?',body:(n===1?'1 connection stops':n+' connections stop')+' working right away. It works again if you allow '+a+' again.',confirmLabel:'Stop allowing',danger:true,onConfirm:go});else go();};
-  const toggleAny=()=>{if(st.any){_aiSet({any:false});custToast('Other apps are no longer allowed');return;}openConfirm({title:'Allow any AI app?',body:'People can then connect apps that nrtur doesn’t know. A fake app could get everything that person can see. Allow this only if your team needs another app.',confirmLabel:'Allow any app',danger:true,onConfirm:()=>{_aiSet({any:true});custToast('Any app is allowed');}});};
+  const toggleAny=()=>{if(st.any){_aiSet({any:false});custToast('Other apps are no longer allowed');return;}openConfirm({title:'Allow any other app?',body:'People can then connect apps that nrtur doesn’t know. A fake app could get everything that person can see. Allow this only if your team needs another app.',confirmLabel:'Allow any other app',danger:true,onConfirm:()=>{_aiSet({any:true});custToast('Other apps are allowed');}});};
   const step=(n,t)=>(<li className="flex items-start gap-3 text-[12.5px] text-white/75 leading-relaxed"><span className="w-5 h-5 rounded-full bg-white/[0.06] ring-1 ring-white/[0.10] text-[11px] font-semibold text-white/70 flex items-center justify-center shrink-0">{n}</span><span>{t}</span></li>);
   return(
     <SettingsShell active="settings-ai-apps" goTo={goTo} subtitle="Use nrtur from Claude, ChatGPT, Gemini and other AI apps.">
@@ -15937,7 +15937,7 @@ function SettingsAiAppsPage({goTo}){
         </div>}
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
           <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can</p><ul className="flex flex-col gap-2"><AiPerm ok>{'Read '+AI_CAN_READ.charAt(0).toLowerCase()+AI_CAN_READ.slice(1)}</AiPerm><AiPerm ok>{AI_CAN_CHANGE}</AiPerm></ul></div>
-          <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can’t</p><ul className="flex flex-col gap-2"><AiPerm>{AI_CANT}</AiPerm></ul></div>
+          <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can’t</p><ul className="flex flex-col gap-2">{AI_CANT.map(t=>(<AiPerm key={t}>{t}</AiPerm>))}</ul></div>
         </div>
       </div>}
       {canUse&&<div className={CARD} data-ai-apps-setup>
@@ -15974,7 +15974,7 @@ function SettingsAiAppsPage({goTo}){
   );
 }
 // The Allow screen (page id connect-ai-app). The AI app opens it in the browser; a signed-out person signs in first, then lands here.
-const AI_ALLOW_STATES=[['ok','Claude'],['chatgpt','ChatGPT'],['gemini','Gemini'],['readall','Read only for everyone'],['unknown','Unknown app (any app allowed)'],['naadmin','App not allowed, owner or admin'],['namember','App not allowed, member'],['twows','Two workspaces'],['offadmin','Off, owner or admin'],['offmember','Off, member'],['plan','Plan without AI apps'],['readonly','Read-only workspace'],['bad','Broken link']];
+const AI_ALLOW_STATES=[['ok','Claude'],['chatgpt','ChatGPT'],['gemini','Gemini'],['readall','Read only for everyone'],['unknown','Unknown app (any other app allowed)'],['naadmin','Unknown app, owner or admin'],['namember','Unknown app, member'],['knadmin','Claude turned off, owner or admin'],['knmember','Claude turned off, member'],['twows','Two workspaces'],['offadmin','Off, owner or admin'],['offmember','Off, member'],['plan','Plan without AI apps'],['readonly','Read-only workspace'],['bad','Broken link']];
 function ConnectAiAppPage({goTo,nav}){
   const [state,setState]=React.useState((nav&&nav.state)||'ok');
   const [access,setAccess]=React.useState('read');
@@ -16000,7 +16000,9 @@ function ConnectAiAppPage({goTo,nav}){
   if(state==='bad')return msg(I.AlertTriangle,AMB,'This link doesn’t work','It may be old or already used. Go back to your AI app and connect again.','Open nrtur',()=>goTo('dashboard'));
   if(state==='offmember')return msg(I.Lock,GRY,'AI apps are off','Ask an owner or admin of Bloom Co to turn them on. Then connect again.','Open nrtur',()=>goTo('dashboard'));
   if(state==='offadmin')return msg(I.Lock,GRY,'AI apps are off','You can turn them on for Bloom Co. People can then connect their own AI app. The data they ask about goes to the company that makes that AI app.','Turn on and continue',()=>{_aiSet({on:true});setState('ok');});
-  if(state==='naadmin')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','nrtur doesn’t know this app. The request comes from sales-helper.example. If you trust it, allow it in Settings › AI apps, then connect again.','Open AI apps settings');
+  if(state==='naadmin')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','nrtur doesn’t know this app. The request comes from sales-helper.example. If you trust it, allow it with “Any other app” in Settings › AI apps, then connect again.','Open AI apps settings');
+  if(state==='knadmin')return msg(I.Lock,GRY,'Claude is turned off in Bloom Co','An owner or admin turned off Claude for this workspace. To use it, allow Claude in Settings › AI apps, then connect again.','Open AI apps settings');
+  if(state==='knmember')return msg(I.Lock,GRY,'Claude is turned off in Bloom Co','Ask an owner or admin of Bloom Co to allow it. Then connect again.','Open nrtur',()=>goTo('dashboard'));
   if(state==='namember')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','Ask an owner or admin of Bloom Co. If you didn’t start this yourself, close this page.','Open nrtur',()=>goTo('dashboard'));
   if(state==='plan')return msg(I.CreditCard,AMB,'Your plan doesn’t include AI apps','They’re available on the Pro and Business plans.'+(effCanManageBilling()?'':' Ask your workspace owner.'),effCanManageBilling()?'See plans':'Open nrtur',()=>goTo(effCanManageBilling()?'settings-billing':'dashboard'));
   if(state==='readonly')return msg(I.CreditCard,AMB,'This workspace is read-only',effCanManageBilling()?'Choose a plan to connect an AI app.':'Your workspace owner needs to choose a plan before you can connect an AI app.',effCanManageBilling()?'See plans':'Open nrtur',()=>goTo(effCanManageBilling()?'settings-billing':'dashboard'));
@@ -16023,10 +16025,11 @@ function ConnectAiAppPage({goTo,nav}){
       {opt('read','Read only',AI_CAN_READ+'.')}
       {opt('change','Read and make changes',forced?'An admin allows only reading in this workspace.':AI_CAN_CHANGE+'.')}
     </div>
-    <ul className="flex flex-col gap-2 mb-4"><AiPerm>{'It can’t: '+AI_CANT.charAt(0).toLowerCase()+AI_CANT.slice(1)+'.'}</AiPerm></ul>
+    <p className="text-[12px] font-medium text-white/60 mb-2">The AI can’t</p>
+    <ul className="flex flex-col gap-1.5 mb-4">{AI_CANT.map(t=>(<AiPerm key={t}>{t}</AiPerm>))}</ul>
     <div className="px-3.5 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[12px] text-white/65 leading-relaxed mb-5 flex flex-col gap-1.5">
       <p>What you ask about is sent to {unknown?'the company behind '+host:company+', the company behind '+app}. Their privacy rules apply to it.</p>
-      {eff==='change'&&<p>A change made by the AI can start your automations, and an automation can message a customer.</p>}
+      {eff==='change'&&<p>A change made by the AI can start your automations, and an automation can send a message. The message can include text the AI wrote, such as a name or a company.</p>}
     </div>
     <div className="flex gap-3"><button onClick={()=>setDone('cancelled')} className="flex-1 py-3 rounded-xl text-[13px] font-medium text-white/75 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] transition-all">Cancel</button><button onClick={()=>{_aiSet({conns:[{id:'c'+Date.now(),app,host,who:CURRENT_USER.name,code:'AM',color:CURRENT_USER.color,access:eff,on:leadApiToday(),last:'just now'},..._aiApps.conns.filter(c=>c.who!==CURRENT_USER.name||c.app!==app)]});setDone('allowed');}} className={BTN+' flex-1'}>Allow</button></div>
   </React.Fragment>);
