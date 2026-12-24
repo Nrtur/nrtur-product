@@ -37,8 +37,8 @@ Two releases, one design.
 - While it is off, owners and admins see a notice in Settings › Phone numbers with a **Turn on voicemail** button.
 
 **Greeting**
-- **Standard:** "Sorry, we can't take your call right now. Please leave a message after the tone."
-- **Your own text:** up to 300 characters, read by a computer voice. If it is empty, the standard greeting plays.
+- **Standard:** "Sorry, we can't take your call right now. Please leave a message after the tone. Messages are transcribed by an AI service."
+- **Your own text:** up to 300 characters, read by a computer voice. If it is empty, the standard greeting plays. The customer is responsible for what it says, and the screen reminds them to tell callers that an AI service transcribes messages.
 - There is no audio upload.
 
 **What the caller hears**
@@ -72,6 +72,7 @@ Two releases, one design.
 - **If the message can't play, the call is not recorded.** The call still goes through.
 - The message must be part of the recording, because some places require it. This must be proven with test calls before release (see "Checks before release").
 - We save that the message was played, and when.
+- **If nobody answers, there is no recording to keep.** A recording that holds only the message or ringing is deleted at once. It is not transcribed and not shown. If the caller leaves a voicemail, only the voicemail is kept.
 
 **During the call**
 - Everyone in nrtur who is on a recorded call, incoming or outgoing, sees the **Recording** sign, on web and mobile, for as long as it records.
@@ -98,7 +99,8 @@ Two releases, one design.
 | Summary failed | Audio and transcript show; the summary is left out |
 | Audio could not be saved | "This recording could not be saved. The call itself was logged." |
 | Deleted by a person | "Deleted by {name}." |
-| Deleted by the time limit | "Deleted after 1 year, as set in Settings › Phone numbers." |
+| Deleted by the time limit | "Deleted after {30 days, 90 days or 1 year}, as set in Settings › Phone numbers." It names the limit that applied when it was deleted |
+| Deleted because the contact was deleted | "Deleted 30 days after the contact was deleted." |
 
 ### Where it is stored
 
@@ -117,6 +119,7 @@ Two releases, one design.
 - **Contact deleted:** the audio, transcripts and summaries of its calls are deleted **30 days later**. The calls stay in the call log. There is no restore for contacts today; the 30 days are time to notice a mistake and download the audio.
   - **A merge is not a delete.** The calls move to the contact that stays, with their recordings.
   - If a call is linked to a live contact again within the 30 days (for example, someone creates a contact with the same number), its recording is kept and follows the normal time limit. The job checks this again just before it deletes.
+  - **Not for a private contact.** If the deleted contact was private, its audio, transcripts and summaries never move to another contact, whoever creates it. Until they are deleted after the 30 days, only the people who could see the private contact can play them. Everyone else sees no player on those calls. Without this rule, a teammate who adds the same number as a shared contact would open the recordings to the whole team.
 - **Plan cancelled** (the workspace is read-only): the chosen time keeps running. "Forever" becomes **1 year after cancelling**.
 - **Account closed, or the customer asks us to delete it:** everything is deleted within 30 days, as the privacy policy already says.
 - **Deleted means deleted**, with no restore. Encrypted backups can hold a copy for up to 90 days, as the privacy policy says.
@@ -135,8 +138,9 @@ Two releases, one design.
 - **Money held for a call in progress still counts as balance here.** An outgoing call can hold the whole balance, and that must not block every incoming call.
 - **If we can't read the balance, the call rings.** A fault on our side must not cost the customer a call.
 - A call that is already connected is not cut off by this rule.
-- **Owners are told once** when the balance falls below the price of one minute on one of their numbers: "Incoming calls no longer ring. Add credit to receive calls." Today's "out of credit" notice comes too late for this, at $0.02.
-- The Calls tab shows everyone a notice. The owner gets an **Add credit** button; others are told to ask the owner.
+- **Notices name the numbers that stopped,** because prices differ. At $0.04, toll-free numbers stop and local numbers still ring.
+- **Owners are told once per number** when the balance falls below the price of one minute on it: "Incoming calls to +1 (415) 555-0100 no longer ring. Add credit to receive calls." Numbers that stop at the same time share one notice. Today's "out of credit" notice comes too late for this, at $0.02.
+- The Calls tab shows everyone a notice with the numbers that don't ring, and what callers get on each one: voicemail, or "nobody is available". The owner gets an **Add credit** button; others are told to ask the owner.
 - Calls ring again as soon as credit is added.
 - Incoming **texts** don't change: they still arrive.
 - **Text that becomes wrong and must change in the same release:**
@@ -148,7 +152,7 @@ Two releases, one design.
 
 ### Cancelled (read-only) workspace
 
-- Recording stops, and no new voicemails are taken. Incoming calls work as they do today.
+- Recording stops, and no new voicemails are taken. Incoming calls ring as they do today, and the empty-balance rule applies here too. Because there is no voicemail, those callers hear that nobody is available.
 - Old recordings and voicemails can still be played until their time limit.
 
 ### AI provider
@@ -156,6 +160,8 @@ Two releases, one design.
 - **Transcripts:** OpenAI `gpt-transcribe`. The two sides of a call are recorded and transcribed separately, so we know who spoke.
 - **Summaries:** a small OpenAI text model, chosen in the build after we compare a few on test calls.
 - **Cost at list prices (December 2026):** about $0.012 for each recorded minute (carrier recording $0.0025, plus transcription $0.0045 for each side), and less than $0.01 for each summary. nrtur pays this. The daily cost check must include it.
+- **Carrier minutes that nrtur also pays:** the caller is connected during the message, ringing, greeting and voicemail, and we don't charge for that time. At list prices this is about $0.01 a minute on a local number and about $0.02 on a toll-free one. A typical one-minute voicemail costs us about $0.02 to $0.03 in total. This includes workspaces with an empty balance, where every call can go to voicemail.
+- **Robocalls:** version 1 has no fixed limit, because a limit could lose real messages. The daily cost check alerts us when one number takes more than **100 voicemails in a day**, so we can look and contact the customer.
 - We don't identify people by their voice.
 - What OpenAI sees and keeps is in "Privacy" below.
 
@@ -190,7 +196,10 @@ Two releases, one design.
 
 - **In version 1:** the **Recording** sign, **Stop recording**, and voicemail playback with the "new" mark.
 - **Later:** call recordings, transcripts and summaries on mobile.
-- **No one is recorded without seeing the sign.** Recording can't be turned on for customers until the mobile version with the sign is released. After that, older mobile versions can't make or take calls on a number that records that direction. They ask the rep to update.
+- **No one is recorded without seeing the sign.** Recording can't be turned on for customers until the mobile version with the sign is released. After that, **older mobile versions can't make or take any calls**, on any number.
+  - **Why all calls:** a call rings a person, not an app. Web and mobile share one calling address for each user, so we can't skip only the old app for one number.
+  - **How:** the web app and the new mobile version get a new calling address, and calls ring only that one. The old address gets no calls and can't start any.
+  - **What the rep sees on an old version:** incoming calls don't ring there, but still ring on the web. An outgoing call fails with the old app's normal error, because we can't add new text to a version that is already installed. So we ask people to update by email and in the web app at least 14 days before.
 - Today only Android can receive pushes. On iPhone, a new voicemail shows in the app but does not push.
 
 ## Privacy
@@ -201,7 +210,7 @@ This is our own reading, not legal advice. OpenAI would be **nrtur's own** provi
 
 **Draft text for nrtur.io** (its own website ticket; it goes live with the notice)
 
-*Section 4, "What we do not do with it".* Replace the AI sentence. This is the same text as in [Nrtur/nrtur-product#22](https://github.com/Nrtur/nrtur-product/pull/22), and it is true whichever ships first:
+*Section 4, "What we do not do with it".* Replace the AI sentence. It matches [Nrtur/nrtur-product#22](https://github.com/Nrtur/nrtur-product/pull/22) and is true whichever ships first. The extra line there, "See 'AI apps you connect' below", comes with #22:
 > We do not use your CRM data to train AI models. Any AI company that works for nrtur is named in the provider table below, with what it does and what it can see. If you connect your own AI app, we share data with it only at your request.
 
 *Provider table.* Add OpenAI, and change what Twilio can see:
@@ -239,7 +248,8 @@ Each of these blocks the release.
 1. **Privacy:** the new policy and Terms are live, account holders got the email, and the 30 days are over. This blocks voicemail too, because voicemails go to the AI provider.
 2. **Test calls prove that the message is inside the recording**, incoming and outgoing.
 3. **Test calls prove the charge** covers only the connected time, incoming and outgoing.
-4. **Mobile:** the version with the sign is released, and older versions are blocked on recorded numbers.
+4. **Mobile:** the version with the sign is released, and a test proves that an older version doesn't ring and can't call.
+5. **Private contacts:** a test deletes a private contact with a recording and lets a teammate add the same number. The teammate must not be able to play, read or find the recording.
 
 ## Legal
 
@@ -258,5 +268,7 @@ These smaller choices are new. Merging accepts them as written:
 2. The message: "This call is recorded and transcribed by an AI service."
 3. The confirm when recording is turned on, which tells customers that they are responsible for recording laws.
 4. Old recordings stay playable after moving to a lower plan or cancelling.
-5. Older mobile versions can't use numbers that record.
+5. Older mobile versions can't make or take any calls after recording is released.
 6. The recording message, greeting and voicemail are not charged.
+7. The standard voicemail greeting ends with "Messages are transcribed by an AI service."
+8. No fixed limit on voicemails; we get an alert at 100 a day on one number.

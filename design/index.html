@@ -11973,7 +11973,7 @@ function callStats(history){
 // Demo: window.__nrturRecordings('on'|'off'|'incoming'|'empty'|'team'|'member') or the Recordings preview toggle.
 const CR_VIEWS=[{k:'on',l:'All on'},{k:'off',l:'All off (new number)'},{k:'incoming',l:'Incoming call'},{k:'empty',l:'Balance empty'},{k:'team',l:'Solo/Team (voicemail only)'},{k:'member',l:'Member view'}];
 const CR_NOTICE='This call is recorded and transcribed by an AI service.';
-const CR_GREETING='Sorry, we can’t take your call right now. Please leave a message after the tone.';
+const CR_GREETING='Sorry, we can’t take your call right now. Please leave a message after the tone. Messages are transcribed by an AI service.';
 const CR_KEEP=[['30','30 days'],['90','90 days'],['365','1 year'],['0','Forever']];
 const _crStore={view:'on',num:{},media:{},keep:'365',subs:new Set()};
 function _crSet(p){Object.assign(_crStore,p);_crStore.subs.forEach(f=>f());}
@@ -12031,7 +12031,7 @@ function CrMediaBlock({id,them,rep,bare}){
     {admin&&m.status==='ready'&&<React.Fragment><button onClick={()=>toast('Download started')} title={'Download '+noun} aria-label={'Download '+noun} className={ICON}><I.Download size={14}/></button><button onClick={del} title={'Delete '+noun} aria-label={'Delete '+noun} className={ICON}><I.Trash size={14}/></button></React.Fragment>}
   </div>);
   if(m.status!=='ready'){
-    const txt={saving:'Saving the '+noun+'. It will show here in a few minutes.',failed:'This '+noun+' could not be saved. The call itself was logged.',expired:'Deleted after 1 year, as set in Settings › Phone numbers.',deleted:'Deleted by '+(CURRENT_USER.name||'an admin')+'.'}[m.status];
+    const txt={saving:'Saving the '+noun+'. It will show here in a few minutes.',failed:'This '+noun+' could not be saved. The call itself was logged.',expired:'Deleted after '+(m.keep||'1 year')+', as set in Settings › Phone numbers.',contact:'Deleted 30 days after the contact was deleted.',deleted:'Deleted by '+(CURRENT_USER.name||'an admin')+'.'}[m.status];
     return(<div className={wrap} onClick={e=>e.stopPropagation()}>{head}{line(m.status==='failed'?I.AlertTriangle:m.status==='saving'?I.Clock:I.Trash,txt)}</div>);
   }
   const lines=m.lines||[];const shown=q.trim()?lines.filter(l=>l[2].toLowerCase().includes(q.trim().toLowerCase())):lines;
@@ -12090,8 +12090,8 @@ function CrDialHint({number}){useCr();if(!crRecordsOut(number))return null;retur
 // Inbox › Calls: shown to everyone while the balance cannot cover one minute of a call.
 function CrEmptyBalance({goTo}){
   const st=useCr();if(st.view!=='empty')return null;
-  const owner=effectiveRole()==='Owner';const vm=(_livePhoneNumbers||[]).some(n=>!n.released&&crNum(n.id).vm);
-  return(<div role="status" className="px-3 py-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/25 text-[12px] text-amber-200 flex items-start gap-2 leading-relaxed"><I.AlertTriangle size={13} className="shrink-0 mt-[2px]"/><div><p className="font-medium">Your balance is empty, so calls don’t ring.</p><p className="mt-0.5">{vm?'Callers go to voicemail.':'Callers hear that nobody is available, and the call ends.'} {owner?'':'Ask your workspace owner to add credit.'}</p>{owner&&<button onClick={()=>goTo&&goTo('settings-billing')} className="mt-1 font-medium text-amber-100 hover:text-white underline underline-offset-2">Add credit</button>}</div></div>);
+  const owner=effectiveRole()==='Owner';const nums=(_livePhoneNumbers||[]).filter(n=>!n.released);
+  return(<div role="status" className="px-3 py-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/25 text-[12px] text-amber-200 flex items-start gap-2 leading-relaxed"><I.AlertTriangle size={13} className="shrink-0 mt-[2px]"/><div><p className="font-medium">Your balance is too low, so calls to {nums.length===1?'this number':'these numbers'} don’t ring.</p>{nums.map(n=>(<p key={n.id} className="mt-0.5"><span className="font-mono">{n.number}</span>: {crNum(n.id).vm?'callers go to voicemail.':'callers hear that nobody is available.'}</p>))}{!owner&&<p className="mt-0.5">Ask your workspace owner to add credit.</p>}{owner&&<button onClick={()=>goTo&&goTo('settings-billing')} className="mt-1 font-medium text-amber-100 hover:text-white underline underline-offset-2">Add credit</button>}</div></div>);
 }
 // Settings › Phone numbers: one panel per number, opened from its row.
 function CrNumberPanel({n,readOnly,goTo}){
@@ -12110,7 +12110,7 @@ function CrNumberPanel({n,readOnly,goTo}){
       {s.vm&&<div className="flex flex-col gap-2.5 pl-3.5 border-l-2 border-white/[0.08]">
         <div className="flex items-center gap-5 flex-wrap" role="radiogroup" aria-label="Greeting">{Opt({on:!s.custom,label:'Standard greeting',pick:()=>crNumSet(n.id,{custom:false})})}{Opt({on:s.custom,label:'Your own text',pick:()=>crNumSet(n.id,{custom:true})})}</div>
         {!s.custom?<p className="text-[12.5px] text-white/60 leading-relaxed">“{CR_GREETING}”</p>
-        :<div className="max-w-[520px]"><textarea value={draft} disabled={readOnly} maxLength={300} onChange={e=>setDraft(e.target.value)} rows={3} aria-label="Greeting text" placeholder="Thanks for calling Bloom. Please leave your name and number." className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.10] text-[13px] text-white placeholder:text-white/30 outline-none focus:border-brand-500/40 resize-none"/><div className="flex items-center gap-3 mt-1.5"><span className="text-[11.5px] text-white/45 flex-1">A computer voice reads this text. {draft.length}/300</span>{!readOnly&&<button disabled={!draft.trim()||draft===s.text} onClick={()=>{crNumSet(n.id,{text:draft});toast('Greeting saved');}} className="px-3 py-1.5 rounded-lg text-[12px] font-semibold text-white bg-brand-500 hover:bg-brand-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Save greeting</button>}</div></div>}
+        :<div className="max-w-[520px]"><textarea value={draft} disabled={readOnly} maxLength={300} onChange={e=>setDraft(e.target.value)} rows={3} aria-label="Greeting text" placeholder="Thanks for calling Bloom. Please leave your name and number." className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.10] text-[13px] text-white placeholder:text-white/30 outline-none focus:border-brand-500/40 resize-none"/><div className="flex items-center gap-3 mt-1.5"><span className="text-[11.5px] text-white/45 flex-1">A computer voice reads this text. Tell callers that an AI service transcribes messages. {draft.length}/300</span>{!readOnly&&<button disabled={!draft.trim()||draft===s.text} onClick={()=>{crNumSet(n.id,{text:draft});toast('Greeting saved');}} className="px-3 py-1.5 rounded-lg text-[12px] font-semibold text-white bg-brand-500 hover:bg-brand-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Save greeting</button>}</div></div>}
       </div>}
     </div>
     <div className="flex flex-col gap-3 border-t border-white/[0.05] pt-4">
