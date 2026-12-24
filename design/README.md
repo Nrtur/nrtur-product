@@ -16,14 +16,14 @@ Screens are selected by a page id in `function App()` (`page==='…'`). Refer to
 
 | Group | Page ids |
 |---|---|
-| Auth | `signup` `signin` `forgot-password` `verify-email` `reset-expired` `accept-invite` `unsubscribe` `onboarding-1` … `onboarding-4` |
+| Auth | `signup` `signin` `forgot-password` `verify-email` `reset-expired` `accept-invite` `connect-ai-app` `unsubscribe` `onboarding-1` … `onboarding-4` |
 | Core | `dashboard` `reports` (the activity feed) `tasks` `inbox` |
 | Records | `contacts` `contact-detail` `add-contact` `leads` `lead-detail` `add-lead` `companies` `company-detail` `add-company` |
 | Deals | `pipeline` `deal-detail` `add-deal` |
 | Engage | `engage` `automation-builder` `sms-sequence-builder` `email-sequence-builder` |
-| Settings | `profile` `settings-notifications` `settings-general` `settings-team` `settings-compliance` `settings-tasks` `settings-properties` `settings-tags` `settings-statuses` `settings-duplicates` `settings-integrations` `settings-phone-numbers` `settings-billing` |
+| Settings | `profile` `settings-notifications` `settings-general` `settings-team` `settings-compliance` `settings-tasks` `settings-properties` `settings-tags` `settings-statuses` `settings-duplicates` `settings-integrations` `settings-ai-apps` `settings-phone-numbers` `settings-billing` |
 
-In the browser console, `window.__nrturGoTo('<page id>')` jumps to a page. `window.__nrturBillingState(...)` switches the billing page between its states (trial, active, read-only and so on). `window.__nrturTemplates('empty')` empties the template library (`'seed'` restores it). `window.__nrturPrivacy('admin' | 'member-own' | 'member-other' | 'plan-without')` switches the private mailboxes and records preview (proposed).
+In the browser console, `window.__nrturGoTo('<page id>')` jumps to a page. `window.__nrturBillingState(...)` switches the billing page between its states (trial, active, read-only and so on). `window.__nrturTemplates('empty')` empties the template library (`'seed'` restores it). `window.__nrturPrivacy('admin' | 'member-own' | 'member-other' | 'plan-without')` switches the private mailboxes and records preview (proposed). `window.__nrturAiApps('on' | 'off' | 'none' | 'readall' | 'member' | 'memberoff' | 'team' | 'readonly')` switches the AI apps preview (proposed).
 
 ## Screens from proposals (not built yet)
 
@@ -42,5 +42,6 @@ The design also shows features that are **proposed** (open PR) or **approved but
 | Facebook Lead Ads | approved (not built) | `settings-integrations` (Facebook Lead Ads card: connect, choose pages, forms with mapping, import past leads, Recent Facebook leads, reconnect states), `leads` / `lead-detail` (Source "Facebook", "Created from Facebook Lead Ads") | [proposals/2026-10-facebook-lead-ads.md](../proposals/2026-10-facebook-lead-ads.md) |
 | Private mailboxes and private records | approved (not built) | `settings-integrations` and `inbox` (Private / Shared mailbox choice, badges, mailbox settings, thread Private switch), `add-lead` / `add-contact` / `add-deal` and the detail pages (Visibility field, lock icon), `leads` / `contacts` / `pipeline` (lock icon, Private filter), `company-detail` (hidden private records line). The **Privacy** preview toggle switches the viewer and plan states | [proposals/2026-11-private-mailboxes-and-records.md](../proposals/2026-11-private-mailboxes-and-records.md) |
 | New lead flow | approved (not built) | `automations` (Lead created and New ad lead received triggers), `lead-detail` (Tracking card with UTM values, on Priya Desai), `settings-integrations` (Lead API docs drawer: new sources, `custom_fields`, `utm_*`, `Idempotency-Key`, new responses) | [proposals/2026-11-new-lead-flow.md](../proposals/2026-11-new-lead-flow.md) |
+| AI apps | proposed | `settings-ai-apps` (new page: switch, Read only for everyone, how to connect, connections, Recent AI actions), `connect-ai-app` (new: the Allow screen), `settings-integrations` (AI apps card), `lead-detail` (a note "via Claude", on Priya Desai). The **AI apps** preview toggle switches the states | [proposals/2026-12-ai-apps.md](../proposals/2026-12-ai-apps.md) |
 
 When a feature ships, its row is removed here as part of the close-out.
