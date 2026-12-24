@@ -137,7 +137,7 @@ Two releases, one design.
   - **What it does not cover:** if the private lead's number already belongs to a shared contact, the call belongs to that contact, and the team can play it.
   - **To build:** today an answered incoming call does not save who picked up. nrtur must save it, in its own field, so that the rules for who can edit a call don't change. If we don't know who picked up, only owners and admins can play the recording.
 - Linking calls to leads needs its own proposal. It could make this rule narrower later.
-- **Today's behaviour, not changed here:** when a private contact is deleted and someone adds the same number again, the old call entries move to the new contact, with their outcome and notes. If the new contact is shared, the whole team can see them. This proposal protects only the recordings and voicemails. The call entries need their own fix.
+- **Today's behaviour, not changed here:** when a private contact is deleted and someone adds the same number again, the old call entries move to the new contact, with their outcome and notes. If the new contact is shared, the whole team can see them. This proposal protects only the recordings and voicemails. The call entries are fixed separately in SCRUM-1440.
 
 ### Empty balance (changes today's behaviour)
 
@@ -275,7 +275,7 @@ The owner approved the recording rules as CEO and for legal on 2026-12-24, and d
 
 ## Open questions
 
-None are left. The owner decided both private lead questions on 2026-12-25 (see "Contacts and leads"): the whole team can hear a voicemail, but only the people on the call, owners and admins can play a recorded call.
+None are left. The owner decided both private lead questions on 2026-12-25 (see "Contacts and leads"): the whole team can hear a voicemail, but only the people on the call, owners and admins can play a recorded call. The owner also confirmed that this locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
 
 These smaller choices are new. Merging accepts them as written:
 
@@ -286,4 +286,3 @@ These smaller choices are new. Merging accepts them as written:
 5. The recording message, greeting and voicemail are not charged.
 6. The standard voicemail greeting ends with "Messages are transcribed by an AI service."
 7. No fixed limit on voicemails; we get an alert at 100 a day on one number.
-8. The recording rule for private leads covers every recorded call with no contact, also with shared leads and unknown numbers. It stays if the number is saved as a contact later.
