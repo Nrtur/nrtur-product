@@ -66,7 +66,7 @@ Two releases, one design.
 - When a switch is on, every call in that direction is recorded from the start. A rep can't start a recording by hand.
 
 **The message**
-- One fixed text for every customer: **"This call is recorded and transcribed by an AI service."** It can't be edited or turned off. A lawyer may still change the words (see "Checks before release").
+- One fixed text for every customer: **"This call is recorded and transcribed by an AI service."** It can't be edited or turned off.
 - **Incoming:** the caller hears it before the phones ring. To play it, nrtur must answer the call first. So the caller's phone company counts the call as answered from that moment, even if nobody picks up. This happens only on numbers that record incoming calls.
 - **Outgoing:** the person hears it when they pick up, before they are connected. The rep hears ringing until it ends.
 - **If the message can't play, the call is not recorded.** The call still goes through.
@@ -234,25 +234,29 @@ This is our own reading, not legal advice. OpenAI would be **nrtur's own** provi
 
 ## Checks before release
 
-Each of these blocks the release. For number 4, the owner decides (open question 1).
+Each of these blocks the release.
 
 1. **Privacy:** the new policy and Terms are live, account holders got the email, and the 30 days are over. This blocks voicemail too, because voicemails go to the AI provider.
 2. **Test calls prove that the message is inside the recording**, incoming and outgoing.
 3. **Test calls prove the charge** covers only the connected time, incoming and outgoing.
-4. **Legal check of recording (release 2).** The owner approves this proposal as CEO and for legal. **No outside lawyer has checked it.** Recording laws differ by US state, courts are looking at AI companies that process calls, and nrtur can call Canada, which we have not researched. We recommend that a lawyer checks the message, the US rules and Canada before the first customer turns on recording. The lawyer should also say if the voicemail greeting must mention the AI service.
-5. **Mobile:** the version with the sign is released, and older versions are blocked on recorded numbers.
+4. **Mobile:** the version with the sign is released, and older versions are blocked on recorded numbers.
+
+## Legal
+
+The owner approved the recording rules as CEO and for legal on 2026-12-24, and decided that **no outside lawyer check is needed before release**.
+
+**Accepted risk:** no outside lawyer has checked the message or the rules. Recording laws differ by US state, courts are looking at AI companies that process calls, and we have not researched Canada, which nrtur can call.
 
 ## Open questions
 
-The main choices were made by the owner on 2026-12-24. These need an answer before approval:
+This one needs an answer before approval:
 
-1. **Must an outside lawyer check recording before customers can use it?** We recommend yes, for release 2 only. Voicemail would not wait for it.
-2. **Private leads:** is the known limit acceptable for version 1 (the whole team can hear a voicemail from a private lead's number)? We recommend yes. Today the team already sees those calls.
+1. **Private leads:** is the known limit acceptable for version 1 (the whole team can hear a voicemail from a private lead's number)? We recommend yes. Today the team already sees those calls.
 
 These smaller choices are new. Merging accepts them as written:
 
-3. The message: "This call is recorded and transcribed by an AI service."
-4. The confirm when recording is turned on, which tells customers that they are responsible for recording laws.
-5. Old recordings stay playable after moving to a lower plan or cancelling.
-6. Older mobile versions can't use numbers that record.
-7. The recording message, greeting and voicemail are not charged.
+2. The message: "This call is recorded and transcribed by an AI service."
+3. The confirm when recording is turned on, which tells customers that they are responsible for recording laws.
+4. Old recordings stay playable after moving to a lower plan or cancelling.
+5. Older mobile versions can't use numbers that record.
+6. The recording message, greeting and voicemail are not charged.
