@@ -26,6 +26,7 @@ This area covers everything a person goes through before they reach the CRM. The
 - Client validation runs on submit (the button is not gated): name is 2–100 chars, email must be valid, password 8–100 chars, and the confirmation must match. One show-password toggle reveals both password fields. The backend enforces name required, password ≥ 8, password ≤ 72 bytes (bcrypt; 422 otherwise), and a unique email (`users/service/service.go`).
 - In one transaction, the backend creates the user (unverified), a placeholder workspace named "<name>'s Workspace (<random hex>)", and an owner membership. It also seeds the default contact statuses, lead statuses, the default pipeline and a wallet.
 - The trial deadline is set to now + 21 days (`db/queries/users.sql`, `+ INTERVAL '21 days'`). The signup side panel says "21 days Free trial".
+- The sign-up side panel states product facts only: the 21-day trial, no card to start, 3 users in the trial, and four short feature cards. A feature that needs a paid plan says so ("On a paid plan, connect Gmail…"). It shows no customer counts, percentages, testimonials or customer logos unless they come from a real, signed-off source (SCRUM-1425).
 - It sends a 6-digit OTP, then redirects to `/auth/verify-email?email=`.
 
 **Verify email** (`POST /auth/verify-otp`, `POST /auth/resend-otp`)
