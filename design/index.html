@@ -8075,7 +8075,7 @@ function ContactDetailPage({goTo,nav}){
   // Reads the unified live suppression store (was 3 frozen hardcoded lists) so a block/unblock in the Suppression
   // UI, a domain block, or a per-contact channel toggle now actually disables this contact's send buttons.
   const suppressed={
-    email:dnc||supEmailBlocked(c.email,'transactional')||supChannelOff(c.id,'transactional'), // a 1:1 send checks the transactional scope
+    email:dnc||supEmailBlocked(c.email)||supChannelOff(c.id,'marketing')||supChannelOff(c.id,'transactional'), // a new email is blocked by any row, marketing-only included (decisions/2026-12-do-not-contact.md)
     sms:dnc||supPhoneBlocked(c.phone,'sms')||supChannelOff(c.id,'sms'),
     calls:dnc||supPhoneBlocked(c.phone,'calls')||supChannelOff(c.id,'calls'),
   };
