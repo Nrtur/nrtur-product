@@ -2,8 +2,8 @@
 title: Call recordings and voicemail, with transcripts and summaries
 status: proposed        # proposed | approved | in-progress | built | dropped
 owner: Qamar Ul Islam
-area: docs/areas/phone-and-sms-setup.md, docs/areas/inbox.md, docs/areas/contacts.md, docs/areas/leads.md, docs/areas/notifications.md, docs/areas/billing.md, docs/permissions.md, pricing/pricing.md
-screens: [settings-phone-numbers, inbox, contact-detail, lead-detail, settings-notifications, settings-billing]
+area: docs/areas/phone-and-sms-setup.md, docs/areas/inbox.md, docs/areas/contacts.md, docs/areas/notifications.md, docs/areas/billing.md, docs/permissions.md, pricing/pricing.md
+screens: [settings-phone-numbers, inbox, contact-detail, settings-notifications, settings-billing]
 tickets: [SCRUM-1435 (planning); SCRUM-1320 and SCRUM-1321 will be rewritten; build tickets come after approval]
 created: 2026-12-24
 ---
@@ -21,10 +21,10 @@ Two releases, one design.
 
 **Release 2: Call recordings.** An admin can turn on recording for each phone number. After the call, the team gets the audio, a transcript with speakers and times, and a short summary.
 
-**Screens** (design.nrtur.io). A **Recordings** preview toggle on `settings-phone-numbers` and on the Calls tab of `inbox` switches between the states: all on, all off, balance empty, Solo/Team, and member view.
+**Screens** (design.nrtur.io). A **Recordings** preview toggle on `settings-phone-numbers` and on the Calls tab of `inbox` switches between the states: all on, all off, an incoming call, balance empty, Solo/Team, and member view.
 - `settings-phone-numbers`: each number has a **Voicemail and recording** panel. Below the list is **Keep recordings and voicemails for**. A notice shows when voicemail is off.
 - `inbox` (Calls tab): voicemails with a "new" dot, the player, the summary, the transcript, the **Recording** sign with **Stop recording**, and the empty-balance notice.
-- `contact-detail` (timeline and softphone): the same player on the call card, and the same sign in the softphone. `lead-detail` works the same way; the sample data shows it on contacts only.
+- `contact-detail` (timeline and softphone): the same player on the call card, and the same sign in the softphone. `lead-detail` does not change (see "Contacts and leads").
 - `settings-notifications`: "Missed call" becomes "Missed call or voicemail".
 - `settings-billing`: the Add credit dialog explains what happens to incoming calls when the balance is empty.
 
@@ -42,7 +42,8 @@ Two releases, one design.
 - There is no audio upload.
 
 **What the caller hears**
-- If nobody answers in 25 seconds, everyone declines, or nobody is online, the greeting plays, then a tone.
+- If nobody answers in 25 seconds, or everyone declines, the greeting plays, then a tone.
+- If the number has no active team member to ring, the call goes straight to voicemail. Today such a call is rejected.
 - A message can be up to **2 minutes** long.
 - If the caller hangs up before the tone, or leaves less than 2 seconds, it stays a normal missed call.
 - Only incoming calls can have a voicemail. The outcome **"Left voicemail"** is something else: a rep left a message on someone else's phone. The **Voicemails** filter shows only real messages, not that outcome.
@@ -53,7 +54,7 @@ Two releases, one design.
 
 **Notifications**
 - One notification, not two. If the caller leaves a message, the team gets **"New voicemail"** instead of "Missed call".
-- It goes to the same people as a missed call, in the bell and as a phone push, and follows the same on/off setting (`call.missed`).
+- It goes to the same people as a missed call, in the bell and as a phone push, and follows the same on/off setting and the same push defaults (`call.missed`). For example, a number shared by everyone does not push by default.
 - The app waits for the message to finish before it notifies, with a time limit. If the voicemail result never arrives, the normal "Missed call" goes out.
 - The push shows the caller and the length. It never shows the transcript, because a phone's lock screen is public.
 
@@ -65,25 +66,28 @@ Two releases, one design.
 - When a switch is on, every call in that direction is recorded from the start. A rep can't start a recording by hand.
 
 **The message**
-- One fixed text for every customer: **"This call is recorded and transcribed."** It can't be edited or turned off.
-- **Incoming:** the caller hears it before the phones ring.
+- One fixed text for every customer: **"This call is recorded and transcribed by an AI service."** It can't be edited or turned off. A lawyer may still change the words (see "Checks before release").
+- **Incoming:** the caller hears it before the phones ring. To play it, nrtur must answer the call first. So the caller's phone company counts the call as answered from that moment, even if nobody picks up. This happens only on numbers that record incoming calls.
 - **Outgoing:** the person hears it when they pick up, before they are connected. The rep hears ringing until it ends.
 - **If the message can't play, the call is not recorded.** The call still goes through.
 - The message must be part of the recording, because some places require it. This must be proven with test calls before release (see "Checks before release").
 - We save that the message was played, and when.
 
 **During the call**
-- Everyone in nrtur who is on a recorded call sees the **Recording** sign, on web and mobile, for as long as it records.
+- Everyone in nrtur who is on a recorded call, incoming or outgoing, sees the **Recording** sign, on web and mobile, for as long as it records.
 - The dialer says "This call will be recorded" before the rep calls.
 - The rep can **Stop recording**. It can't start again on that call. The part before it is kept, and the call shows who stopped it and when.
-- Customers should stop the recording before someone reads out a card number. nrtur does not remove card numbers from audio or text. Recording is not offered for health data (HIPAA).
+- Customers should stop the recording before someone reads out a card number. nrtur does not remove card numbers from audio or text. **Trade-off:** because Stop is final, a rep may prefer not to stop and lose the rest of the call. We accept this in version 1; pause and resume can come later.
+- Recording is not offered for health data (HIPAA). The Terms must say so.
 
 ### Both: player, transcript, summary
 
 - **Player:** play, pause, move, and 1×, 1.5× or 2× speed.
 - **Transcript:** made automatically for every voicemail and every recording. A recording shows who spoke and when; a click on a line moves the audio there. A recording has a search box for its own transcript.
 - **Summary:** one or two sentences plus next steps, written by AI from the transcript. It is always marked "Written by AI from the transcript. It can contain mistakes." It doesn't change the outcome, notes, tasks or any field.
-- They show in two places: the call in Inbox › Calls, and the call on the contact's or lead's timeline.
+- **The caller controls the words, so the AI treats the transcript as text to describe, never as instructions.** A summary never starts an action. Phone numbers, links, amounts and account details appear in it only if they were really said, as plain text that can't be clicked, and as the caller's request ("The caller asks for…"), not as advice from nrtur.
+- **Languages:** the language is found automatically. We test English before release. Other languages may work, but we don't promise them yet. The summary uses the language of the call.
+- They show in two places: the call in Inbox › Calls, and the call on the contact's timeline.
 
 | State | What people see |
 |---|---|
@@ -96,33 +100,64 @@ Two releases, one design.
 | Deleted by a person | "Deleted by {name}." |
 | Deleted by the time limit | "Deleted after 1 year, as set in Settings › Phone numbers." |
 
-### Storage and deletion
+### Where it is stored
 
-- We store the audio in private storage, encrypted. The app plays it through our own server after an access check. There are no public links and no carrier links.
+- Audio, transcripts and summaries live **only in their own store**, which checks access on every read and can really delete.
+- They are **never copied** into timeline entries, notes, automation data, webhooks, exports, search, notifications or AI-app tools. Timeline entries can't be deleted, and more people can read them. The timeline holds only the call, and the player asks the store.
+- The call activity already has unused fields for a recording link, a transcript and a summary (`CallPayload`). **They must stay empty**, and the build should remove them.
+- Audio is in private storage, encrypted. The app plays it through our own server. There are no public links and no carrier links.
 - **The carrier's copy (Twilio) is deleted as soon as we have checked our saved file.** If our save fails, we keep the carrier's copy, try again and alert ourselves. We never delete first.
+- Logs and error reports never contain transcript or summary text, or audio links.
+
+### How long, and deletion
+
 - **Keep recordings and voicemails for:** 30 days, 90 days, **1 year (default)** or forever. It is one setting for the workspace. After that time the audio, transcript and summary are deleted, and the call stays in the call log.
 - Choosing a shorter time asks for a confirm, because older items are deleted within a day.
-- **Contact or lead deleted:** its audio, transcripts and summaries are deleted **after 30 days**. Restoring the record in that time keeps them. The call stays in the call log.
-- **Workspace cancelled:** the chosen time keeps running. "Forever" becomes **1 year after cancelling**.
-- **Deleted means deleted:** audio, transcript and summary, with no restore.
-- Logs never contain transcript text or audio links.
+- **Deleting a call** deletes its audio, transcript and summary at once.
+- **Contact deleted:** the audio, transcripts and summaries of its calls are deleted **30 days later**. The calls stay in the call log. There is no restore for contacts today; the 30 days are time to notice a mistake and download the audio.
+  - **A merge is not a delete.** The calls move to the contact that stays, with their recordings.
+  - If a call is linked to a live contact again within the 30 days (for example, someone creates a contact with the same number), its recording is kept and follows the normal time limit. The job checks this again just before it deletes.
+- **Plan cancelled** (the workspace is read-only): the chosen time keeps running. "Forever" becomes **1 year after cancelling**.
+- **Account closed, or the customer asks us to delete it:** everything is deleted within 30 days, as the privacy policy already says.
+- **Deleted means deleted**, with no restore. Encrypted backups can hold a copy for up to 90 days, as the privacy policy says.
+
+### Contacts and leads
+
+- Today a call can be linked to a contact, but not to a lead. That stays the same in version 1.
+- So a call with someone who is still a lead shows only in Inbox › Calls. It appears on a timeline after the lead becomes a contact.
+- **Known limit:** a voicemail from the number of a **private lead** can be heard by the whole team, because nrtur does not know that the call belongs to that lead. The private rules start when the lead becomes a private contact. Linking calls to leads needs its own proposal.
 
 ### Empty balance (changes today's behaviour)
 
-- **Incoming calls don't ring when the balance can't pay for one minute of the call.** Today they always connect.
+- **Incoming calls don't ring when the balance can't pay for one minute of the call:** $0.03 on a local number, $0.05 on a toll-free number. Today they always connect.
 - The caller goes to voicemail if it is on for that number. If it is off, they hear "Sorry, nobody is available right now" and the call ends.
 - The call is logged as missed, and the team is notified as usual.
+- **Money held for a call in progress still counts as balance here.** An outgoing call can hold the whole balance, and that must not block every incoming call.
+- **If we can't read the balance, the call rings.** A fault on our side must not cost the customer a call.
 - A call that is already connected is not cut off by this rule.
+- **Owners are told once** when the balance falls below the price of one minute on one of their numbers: "Incoming calls no longer ring. Add credit to receive calls." Today's "out of credit" notice comes too late for this, at $0.02.
 - The Calls tab shows everyone a notice. The owner gets an **Add credit** button; others are told to ask the owner.
 - Calls ring again as soon as credit is added.
 - Incoming **texts** don't change: they still arrive.
+- **Text that becomes wrong and must change in the same release:**
+  - in the app: the empty-balance notice, the balance card and the Add credit dialog ("Receiving continues, free");
+  - the wallet notifications and their emails;
+  - nrtur.io, if its pricing or help pages say that receiving continues;
+  - at close-out: `pricing/pricing.md`, `docs/areas/billing.md` and `docs/areas/phone-and-sms-setup.md`.
+- The decision is recorded in [decisions/2026-12-calls.md](../decisions/2026-12-calls.md).
+
+### Cancelled (read-only) workspace
+
+- Recording stops, and no new voicemails are taken. Incoming calls work as they do today.
+- Old recordings and voicemails can still be played until their time limit.
 
 ### AI provider
 
-- Transcripts and summaries are made with OpenAI. The two sides of a call are recorded separately, so we know who spoke.
-- Audio is sent only to make the transcript, and the transcript only to make the summary. Neither is used to train AI models.
-- The provider may keep the transcript text used for the summary for up to 30 days, to check for abuse.
+- **Transcripts:** OpenAI `gpt-transcribe`. The two sides of a call are recorded and transcribed separately, so we know who spoke.
+- **Summaries:** a small OpenAI text model, chosen in the build after we compare a few on test calls.
+- **Cost at list prices (December 2026):** about $0.012 for each recorded minute (carrier recording $0.0025, plus transcription $0.0045 for each side), and less than $0.01 for each summary. nrtur pays this. The daily cost check must include it.
 - We don't identify people by their voice.
+- What OpenAI sees and keeps is in "Privacy" below.
 
 ## Permissions
 
@@ -136,15 +171,17 @@ Two releases, one design.
 | Delete a recording or voicemail | ✓ | ✓ | — |
 | Delete a call that has a recording or voicemail | ✓ | ✓ | — |
 
-- **Whoever can see the call can hear it.** Calls of a private contact or lead stay with the people who can see that record, for audio, transcript, summary, search and notifications. Everyone else gets a 404.
-- **nrtur staff can't listen or read.** They see only the status and errors.
+- **Whoever can see the call can hear it.** Calls of a private contact stay with the people who can see that record, for audio, transcript, summary, search and notifications. Everyone else gets a 404.
+- **nrtur staff don't listen or read.** Our internal tools have no way to play audio or show a transcript; they show only the status and errors. The few engineers who can reach production storage use it only to repair a fault, and that access is logged.
 - Plays, downloads and deletes are saved with the person and time.
 
 ## Plan and pricing impact
 
-- **Voicemail:** every plan that has a phone number. Free: nothing is taken from the balance for the time a caller spends in voicemail.
-- **Call recording:** **Pro and Business**. Solo and Team see it locked, with a link to the plans.
-- **Recording, transcripts, summaries and storage cost the customer nothing extra.** The call itself costs the same as today, from the moment the other person picks up.
+- **Voicemail:** every plan that has a phone number. Free.
+- **Call recording:** **Pro and Business**. Solo and Team see it locked. The owner gets **See plans**; an admin is told to ask the owner, because only the owner can change the plan.
+- **Recording, transcripts, summaries and storage cost the customer nothing extra.**
+- **What the balance pays for:** only the time when a team member and the other person are connected, rounded up to the minute as today. The recording message, the ringing, the greeting and the voicemail are not charged.
+- **Storage:** recordings and voicemails don't count toward the plan's file storage, also with "Forever". We watch the size and can propose a limit later.
 - **Moving to a lower plan** stops new recordings. Old ones can still be played until their time limit.
 - **Trial:** no change. A trial has no phone number.
 - `pricing/pricing.md` has pointers to this proposal. The tables there change at close-out.
@@ -153,7 +190,37 @@ Two releases, one design.
 
 - **In version 1:** the **Recording** sign, **Stop recording**, and voicemail playback with the "new" mark.
 - **Later:** call recordings, transcripts and summaries on mobile.
-- Recording can't be turned on for customers until the mobile version with the sign is released. Otherwise a rep on mobile would be recorded without seeing it.
+- **No one is recorded without seeing the sign.** Recording can't be turned on for customers until the mobile version with the sign is released. After that, older mobile versions can't make or take calls on a number that records that direction. They ask the rep to update.
+- Today only Android can receive pushes. On iPhone, a new voicemail shows in the app but does not push.
+
+## Privacy
+
+This is our own reading, not legal advice. OpenAI would be **nrtur's own** provider here, so the [privacy policy](https://nrtur.io/privacy/) must change **before** any audio is sent. Today it says that nrtur "does not currently include any AI features".
+
+**Notice.** The policy promises an email and at least **30 days' notice** for changes that meaningfully expand how we use data. This is one. The 30 days must end before the first customer can turn on voicemail or recording.
+
+**Draft text for nrtur.io** (its own website ticket; it goes live with the notice)
+
+*Section 4, "What we do not do with it".* Replace the AI sentence. This is the same text as in [Nrtur/nrtur-product#22](https://github.com/Nrtur/nrtur-product/pull/22), and it is true whichever ships first:
+> We do not use your CRM data to train AI models. Any AI company that works for nrtur is named in the provider table below, with what it does and what it can see. If you connect your own AI app, we share data with it only at your request.
+
+*Provider table.* Add OpenAI, and change what Twilio can see:
+
+| Provider | What it does for us | What it can see | Where |
+|---|---|---|---|
+| OpenAI | Writes the transcripts and summaries of voicemails and recorded calls, if your workspace turns them on | The audio and the transcript. It does not use them to train AI models. It can keep the transcript text used for a summary for up to 30 days, to check for abuse | United States |
+| Twilio | Delivers SMS and voice calls, and records voicemails and calls if your workspace turns this on | Sender and recipient phone numbers, message content, call metadata, and the audio until we have saved our copy | United States / global carriers |
+
+*Retention table.* Add:
+
+| Data | How long |
+|---|---|
+| Call recordings, voicemails, transcripts and summaries | The time your workspace chooses: 30 days, 90 days, 1 year (default) or until you delete them. 30 days after you delete the contact. If you cancel, no longer than 1 year after that |
+| Record of who played, downloaded or deleted a recording | 12 months. It holds who, when and which call, not what was said |
+
+**People on the calls** are our customers' contacts, not our customers. The customer decides to record and must tell them; the message helps with that. The Terms must say this.
+
+**Before the text goes live:** sign OpenAI's data processing agreement, and check its storage terms and location again.
 
 ## Out of scope
 
@@ -162,19 +229,30 @@ Two releases, one design.
 - Pause and resume, or starting a recording by hand.
 - Marking a voicemail as new again, or as listened without playing it.
 - Hiding card numbers, share links, email alerts and talk-time reports.
+- Linking calls to leads, and players on the lead page.
 - Better transcript accuracy. A later ticket will compare other tools and settings.
 
 ## Checks before release
 
-1. **Test calls prove that the message is inside the recording**, incoming and outgoing.
-2. **The legal text.** The owner approves this as CEO and for legal. **No outside lawyer has checked it yet.** Recording laws differ by US state, and nrtur can also call Canada, which we have not researched. The risk is open until someone checks it.
-3. The Terms and the privacy policy mention recording, the AI provider and the storage time.
+Each of these blocks the release. For number 4, the owner decides (open question 1).
+
+1. **Privacy:** the new policy and Terms are live, account holders got the email, and the 30 days are over. This blocks voicemail too, because voicemails go to the AI provider.
+2. **Test calls prove that the message is inside the recording**, incoming and outgoing.
+3. **Test calls prove the charge** covers only the connected time, incoming and outgoing.
+4. **Legal check of recording (release 2).** The owner approves this proposal as CEO and for legal. **No outside lawyer has checked it.** Recording laws differ by US state, courts are looking at AI companies that process calls, and nrtur can call Canada, which we have not researched. We recommend that a lawyer checks the message, the US rules and Canada before the first customer turns on recording. The lawyer should also say if the voicemail greeting must mention the AI service.
+5. **Mobile:** the version with the sign is released, and older versions are blocked on recorded numbers.
 
 ## Open questions
 
-The main choices were made by the owner on 2026-12-24. These smaller ones are new. Merging this PR accepts them as written:
+The main choices were made by the owner on 2026-12-24. These need an answer before approval:
 
-1. **The exact message.** "This call is recorded and transcribed." It mentions transcription because an AI company processes the call.
-2. **The confirm when recording is turned on**, which tells customers that they are responsible for recording laws.
-3. **Moving to a lower plan** keeps old recordings playable.
-4. **Recording waits for the mobile sign.**
+1. **Must an outside lawyer check recording before customers can use it?** We recommend yes, for release 2 only. Voicemail would not wait for it.
+2. **Private leads:** is the known limit acceptable for version 1 (the whole team can hear a voicemail from a private lead's number)? We recommend yes. Today the team already sees those calls.
+
+These smaller choices are new. Merging accepts them as written:
+
+3. The message: "This call is recorded and transcribed by an AI service."
+4. The confirm when recording is turned on, which tells customers that they are responsible for recording laws.
+5. Old recordings stay playable after moving to a lower plan or cancelling.
+6. Older mobile versions can't use numbers that record.
+7. The recording message, greeting and voicemail are not charged.

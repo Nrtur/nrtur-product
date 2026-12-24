@@ -11970,9 +11970,9 @@ function callStats(history){
 }
 // ── Call recordings and voicemail ── PROPOSED: proposals/2026-12-call-recordings-and-voicemail.md (not built) ──
 // Per number: Voicemail, Record incoming, Record outgoing. All off by default. The audio is simulated here (no sound).
-// Demo: window.__nrturRecordings('on'|'off'|'empty'|'team'|'member') or the Recordings preview toggle.
-const CR_VIEWS=[{k:'on',l:'All on'},{k:'off',l:'All off (new number)'},{k:'empty',l:'Balance empty'},{k:'team',l:'Solo/Team (voicemail only)'},{k:'member',l:'Member view'}];
-const CR_NOTICE='This call is recorded and transcribed.';
+// Demo: window.__nrturRecordings('on'|'off'|'incoming'|'empty'|'team'|'member') or the Recordings preview toggle.
+const CR_VIEWS=[{k:'on',l:'All on'},{k:'off',l:'All off (new number)'},{k:'incoming',l:'Incoming call'},{k:'empty',l:'Balance empty'},{k:'team',l:'Solo/Team (voicemail only)'},{k:'member',l:'Member view'}];
+const CR_NOTICE='This call is recorded and transcribed by an AI service.';
 const CR_GREETING='Sorry, we can’t take your call right now. Please leave a message after the tone.';
 const CR_KEEP=[['30','30 days'],['90','90 days'],['365','1 year'],['0','Forever']];
 const _crStore={view:'on',num:{},media:{},keep:'365',subs:new Set()};
@@ -12059,13 +12059,31 @@ function CrMediaBlock({id,them,rep,bare}){
   </div>);
 }
 // Live call: the "Recording" sign is always visible while recording. Stop is final for this call.
-function CrLiveSign({number}){
+function CrLiveSign({number,incoming}){
   useCr();const [stopped,setStopped]=React.useState(false);
-  if(!crRecordsOut(number))return null;
+  if(!incoming&&!crRecordsOut(number))return null;
   return(<div role="status" className={['flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px]',stopped?'bg-white/[0.04] border-white/[0.08] text-white/60':'bg-red-500/[0.10] border-red-500/25 text-red-200'].join(' ')}>
     <span className={['w-2 h-2 rounded-full shrink-0',stopped?'bg-white/30':'bg-red-500'].join(' ')} style={stopped?undefined:{animation:'glowPulse 2s ease-in-out infinite'}}/>
     <span className="flex-1 font-medium">{stopped?'Recording stopped':'Recording'}</span>
     {!stopped&&<button onClick={()=>setStopped(true)} className="font-medium text-white/80 hover:text-white underline underline-offset-2">Stop recording</button>}
+  </div>);
+}
+// Preview only: a connected incoming call in the softphone dock, so the sign can be reviewed on incoming calls too.
+function CrIncomingCall(){
+  const st=useCr();const on=st.view==='incoming';
+  const [sec,setSec]=React.useState(0);const [muted,setMuted]=React.useState(false);
+  React.useEffect(()=>{if(!on)return;setSec(0);setMuted(false);const t=setInterval(()=>setSec(x=>x+1),1000);return()=>clearInterval(t);},[on]);
+  if(!on)return null;
+  const CTRL='flex-1 flex flex-col items-center gap-1 py-2 rounded-xl text-[11px] font-medium border transition-all bg-white/[0.04] border-white/[0.08] text-white/70 hover:bg-white/[0.07]';
+  return(<div role="dialog" aria-label="Incoming call" className="fixed bottom-6 right-6 z-[175] w-[320px] rounded-2xl border border-white/[0.10] overflow-hidden" style={{background:'var(--pop)',boxShadow:'0 24px 70px rgba(0,0,0,0.6)'}}>
+    <div className="px-4 py-3 border-b border-white/[0.07]"><p className="text-[13px] font-semibold text-white flex items-center gap-2"><I.ArrowDownLeft size={13} className="text-brand-300"/>Incoming call</p></div>
+    <div className="p-4 flex flex-col gap-3">
+      <div><p className="text-[14px] font-medium text-white">Priya Nair</p><p className="text-[12px] text-white/50 font-mono mt-0.5">+1 555-334-7788</p></div>
+      <p className="text-center text-[22px] font-semibold text-white tabular-nums" aria-label="Call duration">{fmtDur(sec)}</p>
+      <CrLiveSign incoming/>
+      <div className="flex gap-2"><button onClick={()=>setMuted(m=>!m)} aria-pressed={muted} className={CTRL}>{muted?<I.MicOff size={14}/>:<I.Mic size={14}/>}{muted?'Unmute':'Mute'}</button><button className={CTRL}><I.Hash size={14}/>Keypad</button></div>
+      <button onClick={()=>crSetView('on')} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13px] font-semibold text-white bg-red-500 hover:bg-red-600 transition-all"><I.PhoneOff size={13}/>End call</button>
+    </div>
   </div>);
 }
 function CrDialHint({number}){useCr();if(!crRecordsOut(number))return null;return(<p className="flex items-start gap-2 text-[12px] text-white/50 leading-relaxed"><I.Mic size={12} className="shrink-0 mt-[3px]"/><span>This call will be recorded. The person you call hears “{CR_NOTICE}” first.</span></p>);}
@@ -12096,7 +12114,7 @@ function CrNumberPanel({n,readOnly,goTo}){
       </div>}
     </div>
     <div className="flex flex-col gap-3 border-t border-white/[0.05] pt-4">
-      {!can&&<div className="flex items-center gap-3 text-[12.5px] text-white/65"><I.Lock size={13} className="text-white/40 shrink-0"/><span className="flex-1">Call recording is on the Pro and Business plans.</span>{!readOnly&&<button onClick={()=>goTo&&goTo('settings-billing')} className="font-medium text-brand-300 hover:text-brand-200 transition-colors">See plans</button>}</div>}
+      {!can&&<div className="flex items-center gap-3 text-[12.5px] text-white/65"><I.Lock size={13} className="text-white/40 shrink-0"/><span className="flex-1">Call recording is on the Pro and Business plans.</span>{!readOnly&&(effectiveRole()==='Owner'?<button onClick={()=>goTo&&goTo('settings-billing')} className="font-medium text-brand-300 hover:text-brand-200 transition-colors">See plans</button>:<span className="text-white/50">Ask your workspace owner to change the plan.</span>)}</div>}
       {Row({title:'Record incoming calls',sub:'Callers hear “'+CR_NOTICE+'” before your phones ring.',on:s.recIn,onChange:v=>setRec('recIn',v),disabled:!can})}
       {Row({title:'Record outgoing calls',sub:'The person you call hears “'+CR_NOTICE+'” when they pick up. You hear ringing until it ends.',on:s.recOut,onChange:v=>setRec('recOut',v),disabled:!can})}
       {can&&<p className="text-[12px] text-white/45 leading-relaxed">The message can’t be turned off. Recording, transcripts and summaries don’t cost extra. Stop the recording before someone reads out a card number.</p>}
@@ -12627,7 +12645,7 @@ function InboxPage({goTo,nav}){
         </div>)}
         {tab==='mms'&&<InboxMmsStubPane setTab={setTab}/>}
         {(tab==='push'||tab==='inapp')&&<InboxNotificationPane key={tab} channel={tab} goTo={goTo}/>}
-        {tab==='calls'&&<CrToggle level={2}/>}
+        {tab==='calls'&&<React.Fragment><CrToggle level={2}/><CrIncomingCall/></React.Fragment>}
         {tab==='calls'&&<CallsWorkspace goTo={goTo} onToast={(m,t)=>{showToast(m);if(window.__nrturToast)window.__nrturToast(m,t||'success');}} preload={callPreload} apiRef={callsApi}/>}
         {tab==='all'&&(mailSynced?(<div className="flex-1 overflow-y-auto scroll-area">
           <div className="h-2"/>
@@ -15146,7 +15164,7 @@ function SettingsPhoneNumbersPage({goTo}){
       </div>))}</div>)}
     </div>
     {nums.some(n=>n.caps&&n.caps.voice)&&<CrKeepCard readOnly={readOnly}/>}
-    <CrToggle level={1}/>
+    <CrToggle level={1}/><CrIncomingCall/>
     {buyOpen&&<BuyNumberModal close={()=>setBuyOpen(false)} onBuy={onBuy} refuse={capDemo==='refuse'} isOwner={_isOwner} lineCap={_lineCap}/>}
     {confirmNode}
     {!readOnly&&<PreviewStateToggle label="Phone numbers" options={[{k:'open',l:'Room on plan'},{k:'limit',l:'At limit'},{k:'refuse',l:'Buy refused (422)'}]} value={capDemo} onChange={setCapDemo}/>}
