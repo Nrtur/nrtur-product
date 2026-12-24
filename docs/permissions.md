@@ -64,7 +64,7 @@ Plan limits are checked **before** role checks where both apply. For example, se
 
 ## Proposed (under review)
 
-- **Call recordings and voicemail:** owner and admin change the settings, download and delete; everyone who can see a call can play it and read its transcript. A member can't delete a call that has a recording or voicemail. See [../proposals/2026-12-call-recordings-and-voicemail.md](../proposals/2026-12-call-recordings-and-voicemail.md).
+- **Call recordings and voicemail:** owner and admin change the settings, download and delete; everyone who can see a call can play it and read its transcript, with two exceptions. A recorded call with no contact plays only for the people on the call, owners and admins; this covers recorded calls with leads. The recordings of a deleted private contact play only for the people who could see that contact. The whole team can hear a voicemail from a private lead's number. A member can't delete a call that has a recording or voicemail. See [../proposals/2026-12-call-recordings-and-voicemail.md](../proposals/2026-12-call-recordings-and-voicemail.md).
 
 ## Known gaps (code, not design)
 

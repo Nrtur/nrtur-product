@@ -12000,6 +12000,8 @@ const CR_MEDIA={
   9:{kind:'vm',len:34,status:'ready',tx:'ready',sum:'ready',isNew:true,lines:[[0,'b','Hi, this is Priya from Atlas Consult.'],[4,'b','I have one question about the proposal before I sign it.'],[10,'b','Does the price include training for the whole team, or only for two people?'],[18,'b','Please call me back today if you can. I am free after three. Thank you.']],summary:{text:'Priya wants to know if the price includes training for the whole team before signing.',next:['Call Priya back today after 3 PM']}},
   10:{kind:'vm',len:21,status:'ready',tx:'working',sum:'working',isNew:true},
   11:{kind:'vm',len:6,status:'ready',tx:'none',sum:'none',heardBy:'Sarah Chen'},
+  // No contact when the call was made: only the people on the call, owners and admins can play it.
+  12:{kind:'rec',len:287,status:'ready',tx:'ready',sum:'ready',limited:true,lines:CR_TALK,summary:CR_TALK_SUM},
   tl:{kind:'rec',len:872,status:'ready',tx:'ready',sum:'ready',lines:CR_TALK,summary:CR_TALK_SUM},
 };
 function crMedia(id){const m=CR_MEDIA[id];if(!m)return null;return {...m,...(_crStore.media[id]||{})};}
@@ -12034,6 +12036,7 @@ function CrMediaBlock({id,them,rep,bare}){
     const txt={saving:'Saving the '+noun+'. It will show here in a few minutes.',failed:'This '+noun+' could not be saved. The call itself was logged.',expired:'Deleted after '+(m.keep||'1 year')+', as set in Settings › Phone numbers.',contact:'Deleted 30 days after the contact was deleted.',deleted:'Deleted by '+(CURRENT_USER.name||'an admin')+'.'}[m.status];
     return(<div className={wrap} onClick={e=>e.stopPropagation()}>{head}{line(m.status==='failed'?I.AlertTriangle:m.status==='saving'?I.Clock:I.Trash,txt)}</div>);
   }
+  if(m.limited&&!admin)return(<div className={wrap} onClick={e=>e.stopPropagation()}>{head}{line(I.Lock,'Only the people on this call, owners and admins can play this recording.')}</div>);
   const lines=m.lines||[];const shown=q.trim()?lines.filter(l=>l[2].toLowerCase().includes(q.trim().toLowerCase())):lines;
   const cur=lines.reduce((a,l,i)=>l[0]<=pos?i:a,-1);
   const who=(k)=>k==='n'?'Message':k==='a'?(rep||'Alex Morgan'):(them||'Caller');
@@ -12047,6 +12050,7 @@ function CrMediaBlock({id,them,rep,bare}){
       <button onClick={()=>setSpeed(s=>s===1?1.5:s===1.5?2:1)} title="Playback speed" aria-label={'Playback speed '+speed+'x'} className="w-10 py-1 rounded-lg text-[11.5px] font-medium text-white/65 bg-white/[0.04] border border-white/[0.08] hover:text-white transition-colors shrink-0">{speed}×</button>
     </div>
     {m.stopped&&line(I.Info,m.stopped)}
+    {m.limited&&line(I.Lock,'Only the people on this call, owners and admins can play this, because the number was not a contact when the call was made.')}
     {m.sum==='ready'&&m.summary&&<div className="border-t border-white/[0.06] pt-3.5"><p className={LBL}>Summary</p><p className="text-[13px] text-white/85 leading-relaxed mt-1.5">{m.summary.text}</p>{m.summary.next.length>0&&<ul className="mt-2 flex flex-col gap-1 list-disc pl-4 text-[13px] text-white/70 leading-relaxed">{m.summary.next.map(n=>(<li key={n}>{n}</li>))}</ul>}<p className="text-[11.5px] text-white/45 mt-2">Written by AI from the transcript. It can contain mistakes.</p></div>}
     <div className="border-t border-white/[0.06] pt-3.5 flex flex-col gap-2.5">
       <div className="flex items-center gap-3 flex-wrap"><p className={LBL}>Transcript</p><span className="flex-1"/>{m.tx==='ready'&&!vm&&<label className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.08] rounded-lg px-2.5 py-1 focus-within:border-brand-500/40"><I.Search size={11} className="text-white/40"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search transcript" aria-label="Search transcript" className="bg-transparent outline-none text-[12px] text-white placeholder:text-white/30 w-[130px]"/></label>}</div>
@@ -16571,6 +16575,7 @@ const CALLS_DATA=[
   {id:11,contact:'Luca Bianchi',company:'Nova Growth',avatar:'LB',color:'#25855E',direction:'in',duration:'0:00',date:'Today 9:20 AM',outcome:null,notes:''},
   {id:1,contact:'Sarah Chen',company:'Meridian Agency',avatar:'SC',color:'#3475CE',direction:'in',duration:'14:32',date:'Today 2:14 PM',outcome:'Connected',notes:'',rec:true},
   {id:2,contact:'James Rivera',company:'Summit Digital',avatar:'JR',color:'#855ED7',direction:'out',duration:'8:07',date:'Today 10:45 AM',outcome:'Discussed contract',notes:'Ready to sign pending legal review.',rec:true},
+  {id:12,contact:'',number:'+1 (555) 018-2260',company:'',avatar:'#',color:'#87837A',direction:'out',duration:'4:47',date:'Yesterday 5:10 PM',outcome:'Connected',notes:''},
   {id:3,contact:'Priya Nair',company:'Atlas Consult',avatar:'PN',color:'#855ED7',direction:'in',duration:'22:18',date:'Yesterday 4:32 PM',outcome:'Demo call',notes:'Very interested, sending proposal EOD.'},
   {id:4,contact:'Marcus Rios',company:'Kapoor & Assoc',avatar:'MR',color:'#9D6C20',direction:'out',duration:'3:45',date:'Yesterday 11:20 AM',outcome:'No answer',notes:''},
   {id:5,contact:'Emily Tran',company:'Forge & Co',avatar:'ET',color:'#148478',direction:'out',duration:'31:04',date:'May 29, 3:00 PM',outcome:'Renewal discussion',notes:'Happy customer, upgraded to Business.'},

@@ -128,7 +128,16 @@ Two releases, one design.
 
 - Today a call can be linked to a contact, but not to a lead. That stays the same in version 1.
 - So a call with someone who is still a lead shows only in Inbox › Calls. It appears on a timeline after the lead becomes a contact.
-- **Known limit, accepted by the owner for version 1 (2026-12-25):** a voicemail from the number of a **private lead** can be heard by the whole team, because nrtur does not know that the call belongs to that lead. The private rules start when the lead becomes a private contact. Linking calls to leads needs its own proposal.
+- **Voicemail (owner's decision, 2026-12-25):** in version 1, the whole team can hear a voicemail from the number of a **private lead**, because nrtur does not know that the call belongs to that lead. The private rules start when the lead becomes a private contact.
+- **Recorded calls (owner's decision, 2026-12-25):** a recorded call with a private lead can be played only by **the people on the call, plus owners and admins**. "People on the call" means the nrtur users on it. The same rule covers the audio, the transcript, the summary, search and **Try again**.
+  - **How it works:** nrtur can't reliably tell which calls are with a private lead. So the rule covers **every recorded call that has no contact when it is made**. That includes calls with shared leads and unknown numbers.
+  - **Why not compare the phone number with the leads:** numbers get edited, shared and deleted, and one missed match would open a private call to the team. Locking only the matching calls would also show everyone that a private lead with that number exists.
+  - Everyone else still sees the call in the call log, with "Only the people on this call, owners and admins can play this recording."
+  - **It stays this way if the number is saved as a contact later.** Otherwise a teammate could open the recording by adding the number. New calls after that follow the contact's rules.
+  - **What it does not cover:** if the private lead's number already belongs to a shared contact, the call belongs to that contact, and the team can play it.
+  - **To build:** today an answered incoming call does not save who picked up. nrtur must save it, in its own field, so that the rules for who can edit a call don't change. If we don't know who picked up, only owners and admins can play the recording.
+- Linking calls to leads needs its own proposal. It could make this rule narrower later.
+- **Today's behaviour, not changed here:** when a private contact is deleted and someone adds the same number again, the old call entries move to the new contact, with their outcome and notes. If the new contact is shared, the whole team can see them. This proposal protects only the recordings and voicemails. The call entries need their own fix.
 
 ### Empty balance (changes today's behaviour)
 
@@ -160,7 +169,7 @@ Two releases, one design.
 - **Transcripts:** OpenAI `gpt-transcribe`. The two sides of a call are recorded and transcribed separately, so we know who spoke.
 - **Summaries:** a small OpenAI text model, chosen in the build after we compare a few on test calls.
 - **Cost at list prices (December 2026):** about $0.012 for each recorded minute (carrier recording $0.0025, plus transcription $0.0045 for each side), and less than $0.01 for each summary. nrtur pays this. The daily cost check must include it.
-- **Carrier minutes that nrtur also pays:** the caller is connected during the message, ringing, greeting and voicemail, and we don't charge for that time. At list prices this is about $0.01 a minute on a local number and about $0.02 on a toll-free one. A typical one-minute voicemail costs us about $0.02 to $0.03 in total. This includes workspaces with an empty balance, where every call can go to voicemail.
+- **Carrier minutes that nrtur also pays:** the caller is connected during the message, ringing, greeting and voicemail, and we don't charge for that time. At list prices this is about $0.01 a minute on a local number and about $0.02 on a toll-free one. A typical one-minute voicemail is billed to us as two minutes, so it costs about **$0.02 to $0.03 on a local number** and about **$0.05 on a toll-free number** in total. This includes workspaces with an empty balance, where every call can go to voicemail.
 - **Robocalls:** version 1 has no fixed limit, because a limit could lose real messages. The daily cost check alerts us when one number takes more than **100 voicemails in a day**, so we can look and contact the customer.
 - We don't identify people by their voice.
 - What OpenAI sees and keeps is in "Privacy" below.
@@ -170,14 +179,17 @@ Two releases, one design.
 | Action | Owner | Admin | Member |
 |---|:-:|:-:|:-:|
 | Change voicemail, greeting, recording and time limit | ✓ | ✓ | read-only |
-| Play, read and search | ✓ | ✓ | ✓ (calls they can see) |
+| Play, read and search | ✓ | ✓ | ✓ (calls they can see, with two exceptions below) |
 | Stop recording on their own call | ✓ | ✓ | ✓ |
-| Try a failed transcript again | ✓ | ✓ | ✓ |
+| Try a failed transcript again | ✓ | ✓ | ✓ (if they can play it) |
 | Download audio | ✓ | ✓ | — |
 | Delete a recording or voicemail | ✓ | ✓ | — |
 | Delete a call that has a recording or voicemail | ✓ | ✓ | — |
 
-- **Whoever can see the call can hear it.** Calls of a private contact stay with the people who can see that record, for audio, transcript, summary, search and notifications. Everyone else gets a 404.
+- **Whoever can see the call can hear it, with two exceptions:**
+  - a recorded call that had no contact when it was made: only the people on the call, owners and admins (see "Contacts and leads");
+  - the calls of a deleted private contact: only the people who could see that contact (see "How long, and deletion").
+- Calls of a private contact stay with the people who can see that record, for audio, transcript, summary, search and notifications. Everyone else gets a 404.
 - **nrtur staff don't listen or read.** Our internal tools have no way to play audio or show a transcript; they show only the status and errors. The few engineers who can reach production storage use it only to repair a fault, and that access is logged.
 - Plays, downloads and deletes are saved with the person and time.
 
@@ -198,8 +210,11 @@ Two releases, one design.
 - **Later:** call recordings, transcripts and summaries on mobile.
 - **No one is recorded without seeing the sign.** Recording can't be turned on for customers until the mobile version with the sign is released. After that, **older mobile versions can't make or take any calls**, on any number.
   - **Why all calls:** a call rings a person, not an app. Web and mobile share one calling address for each user, so we can't skip only the old app for one number.
-  - **How:** the web app and the new mobile version get a new calling address, and calls ring only that one. The old address gets no calls and can't start any.
-  - **What the rep sees on an old version:** incoming calls don't ring there, but still ring on the web. An outgoing call fails with the old app's normal error, because we can't add new text to a version that is already installed. So we ask people to update by email and in the web app at least 14 days before.
+  - **How:** each user gets a second, new calling address. After release, calls ring only the new one.
+  - **How an app asks for it:** a new web or mobile app says in its token request (`POST /telephony/voice/token`) that it can show the Recording sign. Only then does the server give the new address. Today this request has no body, so a request without that field comes from an old app. It gets the old address, as today.
+  - **What the old address can do after release:** it never rings, and it can't start a call.
+  - **Web tabs:** the web app with this change goes live at least 14 days before the release. On release day the server starts to give out the new address, and those tabs switch by themselves at their next token refresh, within an hour. So we release at a quiet time. A tab that has been open since before the change behaves like an old app until it is reloaded.
+  - **What the rep notices on an old version:** incoming calls don't ring there, but still ring on the web. When they try to call, they hear: **"Update the nrtur app, or reload the page, to make calls."** The server already speaks refusals like this today. The line names both, because the server can't tell an old app from an old web tab. We also tell people by email and in the web app at least 14 days before.
 - Today only Android can receive pushes. On iPhone, a new voicemail shows in the app but does not push.
 
 ## Privacy
@@ -248,8 +263,9 @@ Each of these blocks the release.
 1. **Privacy:** the new policy and Terms are live, account holders got the email, and the 30 days are over. This blocks voicemail too, because voicemails go to the AI provider.
 2. **Test calls prove that the message is inside the recording**, incoming and outgoing.
 3. **Test calls prove the charge** covers only the connected time, incoming and outgoing.
-4. **Mobile:** the version with the sign is released, and a test proves that an older version doesn't ring and can't call.
+4. **Mobile:** the version with the sign is released, and tests prove that an older version and an old web tab don't ring, can't call and hear the update line, also after they refresh their token.
 5. **Private contacts:** a test deletes a private contact with a recording and lets a teammate add the same number. The teammate must not be able to play, read or find the recording.
+6. **Calls with no contact:** a rep makes a recorded call to their private lead, and takes one from an unknown number. The rep, owners and admins can play both. Another member can't play, read, find or retry them, also after that member saves the number as a shared contact.
 
 ## Legal
 
@@ -259,7 +275,7 @@ The owner approved the recording rules as CEO and for legal on 2026-12-24, and d
 
 ## Open questions
 
-None are left. The owner accepted the private lead limit for version 1 on 2026-12-25 (see "Contacts and leads").
+None are left. The owner decided both private lead questions on 2026-12-25 (see "Contacts and leads"): the whole team can hear a voicemail, but only the people on the call, owners and admins can play a recorded call.
 
 These smaller choices are new. Merging accepts them as written:
 
@@ -270,3 +286,4 @@ These smaller choices are new. Merging accepts them as written:
 5. The recording message, greeting and voicemail are not charged.
 6. The standard voicemail greeting ends with "Messages are transcribed by an AI service."
 7. No fixed limit on voicemails; we get an alert at 100 a day on one number.
+8. The recording rule for private leads covers every recorded call with no contact, also with shared leads and unknown numbers. It stays if the number is saved as a contact later.

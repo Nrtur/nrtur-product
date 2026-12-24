@@ -122,7 +122,7 @@ Wallet rules:
 - **Refunds:** balance is never refunded to a card. A send that did not happen is reversed back into the wallet.
 - **Rate changes:** every charge records the rate card version and the unit price, so a later rate change never rewrites history.
 - **Welcome credit:** granted once per workspace on the first paid plan invoice. It is granted once per workspace: not again on a resubscribe or a later plan change. Solo grants nothing and does **not** use up the once-per-workspace credit, so a workspace that moves from Solo to Team, Pro or Business earns it on its first full paid invoice (proration invoices are skipped).
-- **Proposed, not built yet:** voicemail, recordings, transcripts and summaries are free, and incoming calls stop ringing when the balance is empty (callers go to voicemail). See [`proposals/2026-12-call-recordings-and-voicemail.md`](../proposals/2026-12-call-recordings-and-voicemail.md).
+- **Proposed, not built yet:** voicemail, recordings, transcripts and summaries are free, and incoming calls stop ringing when the balance is empty (callers go to voicemail if it is on for that number). See [`proposals/2026-12-call-recordings-and-voicemail.md`](../proposals/2026-12-call-recordings-and-voicemail.md).
 
 ## Trial
 
