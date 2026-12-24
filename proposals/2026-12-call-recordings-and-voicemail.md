@@ -128,7 +128,7 @@ Two releases, one design.
 
 - Today a call can be linked to a contact, but not to a lead. That stays the same in version 1.
 - So a call with someone who is still a lead shows only in Inbox › Calls. It appears on a timeline after the lead becomes a contact.
-- **Known limit:** a voicemail from the number of a **private lead** can be heard by the whole team, because nrtur does not know that the call belongs to that lead. The private rules start when the lead becomes a private contact. Linking calls to leads needs its own proposal.
+- **Known limit, accepted by the owner for version 1 (2026-12-25):** a voicemail from the number of a **private lead** can be heard by the whole team, because nrtur does not know that the call belongs to that lead. The private rules start when the lead becomes a private contact. Linking calls to leads needs its own proposal.
 
 ### Empty balance (changes today's behaviour)
 
@@ -259,16 +259,14 @@ The owner approved the recording rules as CEO and for legal on 2026-12-24, and d
 
 ## Open questions
 
-This one needs an answer before approval:
-
-1. **Private leads:** is the known limit acceptable for version 1 (the whole team can hear a voicemail from a private lead's number)? We recommend yes. Today the team already sees those calls.
+None are left. The owner accepted the private lead limit for version 1 on 2026-12-25 (see "Contacts and leads").
 
 These smaller choices are new. Merging accepts them as written:
 
-2. The message: "This call is recorded and transcribed by an AI service."
-3. The confirm when recording is turned on, which tells customers that they are responsible for recording laws.
-4. Old recordings stay playable after moving to a lower plan or cancelling.
-5. Older mobile versions can't make or take any calls after recording is released.
-6. The recording message, greeting and voicemail are not charged.
-7. The standard voicemail greeting ends with "Messages are transcribed by an AI service."
-8. No fixed limit on voicemails; we get an alert at 100 a day on one number.
+1. The message: "This call is recorded and transcribed by an AI service."
+2. The confirm when recording is turned on, which tells customers that they are responsible for recording laws.
+3. Old recordings stay playable after moving to a lower plan or cancelling.
+4. Older mobile versions can't make or take any calls after recording is released.
+5. The recording message, greeting and voicemail are not charged.
+6. The standard voicemail greeting ends with "Messages are transcribed by an AI service."
+7. No fixed limit on voicemails; we get an alert at 100 a day on one number.
