@@ -188,11 +188,12 @@ Two releases, one design.
 
 ### AI provider
 
-- **Google Gemini, on Google Cloud, for both transcripts and summaries.** We use the paid service in Google Cloud's US region. Never the free tier: Google uses that data to improve its products, and people may read it.
+- **Google Gemini, on Google Cloud, for both transcripts and summaries.** We use the paid service and its `us` endpoint, never `global`, so the data stays in the United States. Never the free tier: Google uses that data to improve its products, and people may read it.
 - **Transcripts:** `gemini-transcribe-1`. The two sides of a call are recorded separately and sent as two separate files, so we know who spoke. Google says it can mix a stereo file into one channel. The model returns a time for each word, and we use the times to put the two sides in order.
+- **Names we send with the audio:** the contact's name, the team's names and the workspace name, so that the model can spell them correctly.
 - **Summaries:** `gemini-3.5-flash-lite`. We check it on test calls in the build, and can move to another Gemini model if the summaries are not good enough.
 - **Why not OpenAI:** `gpt-transcribe` was the first choice. It costs more and returns no word times. On one test call, the quality of the two was about the same. One call is not proof, so SCRUM-1457 tests more calls first.
-- **Google must not store our requests.** By default its Interactions API keeps each request for 7 days, so we always send `store=false`. Google recommends its background mode, which relies on that storing, for audio longer than 15 minutes. So we send longer calls in pieces of 15 minutes or less.
+- **Google must not store our requests.** By default its Interactions API keeps each request for 7 days, so we always send `store=false`. Google recommends its background mode, which relies on that storing, for audio longer than 15 minutes. So we send longer calls in pieces of 15 minutes or less, cut where nobody is speaking. Google also caches requests by default, for up to 24 hours, so we turn caching off in both Google Cloud projects.
 - **To check in the build:** the model is new (December 2026), and speech models can invent words in silence. Each side of a call is silent for much of the time.
 - **Cost at list prices (December 2026):** about $0.008 for each recorded minute (carrier recording $0.0025, plus about $0.0055 to transcribe both sides, measured on one test call; Google Cloud lists the same price), and less than $0.01 for each summary. nrtur pays this. The daily cost check must include it.
 - **Carrier minutes that nrtur also pays:** the caller is connected during the message, ringing, greeting and voicemail, and we don't charge for that time. At list prices this is about $0.01 a minute on a local number and about $0.02 on a toll-free one. A typical one-minute voicemail is billed to us as two minutes, so it costs about **$0.02 to $0.03 on a local number** and about **$0.05 on a toll-free number** in total. This includes workspaces with an empty balance, where every call can go to voicemail.
@@ -263,7 +264,7 @@ This is our own reading, not legal advice. Google would be **nrtur's own** provi
 
 | Provider | What it does for us | What it can see | Where |
 |---|---|---|---|
-| Google Cloud (Gemini) | Writes the transcripts and summaries of voicemails and recorded calls, if your workspace turns them on | The audio and the transcript. It does not use them to train AI models. If its automatic checks find a possible misuse, it can keep what we sent for up to 90 days, and a person at Google may read it | United States |
+| Google Cloud (Gemini) | Writes the transcripts and summaries of voicemails and recorded calls, if your workspace turns them on | The audio, the transcript, and names that help it spell correctly (the contact, your team and your workspace). It does not use them to train AI models. If its automatic checks find a possible misuse, it can keep what we sent for up to 90 days, and a person at Google may read it | United States |
 | Twilio | Delivers SMS and voice calls, and records voicemails and calls if your workspace turns this on | Sender and recipient phone numbers, message content, call metadata, and the audio until we have saved our copy | United States / global carriers |
 
 *Retention table.* Add:
@@ -275,7 +276,7 @@ This is our own reading, not legal advice. Google would be **nrtur's own** provi
 
 **People on the calls** are our customers' contacts, not our customers. The customer decides to record and must tell them; the message helps with that. The Terms must say this.
 
-**Before the text goes live:** accept Google Cloud's data processing terms, and check again what Google keeps, for how long and where. If Google already has a row in the policy for something else, keep the two apart.
+**Before the text goes live:** accept Google Cloud's data processing terms, and check again what Google keeps, for how long and where. The policy already has Google rows for Firebase, Analytics and Forms. Keep this one separate.
 
 ## Out of scope
 
