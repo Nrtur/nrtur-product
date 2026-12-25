@@ -4507,6 +4507,7 @@ const SETTINGS_GROUPS=[
   ]},
   {key:'integrations',title:'Integrations',Icon:I.Plug,admin:true,items:[
     {label:'Integrations',page:'settings-integrations',Icon:I.Plug},
+    {label:'AI apps',page:'settings-ai-apps',Icon:I.Sparkles}, // PROPOSED: proposals/2026-12-ai-apps.md
     {label:'Phone numbers',page:'settings-phone-numbers',Icon:I.Phone},
   ]},
   {key:'billing',title:'Billing',Icon:I.CreditCard,admin:true,items:[
@@ -7476,7 +7477,7 @@ function actActor(code){const m=(typeof TEAM_MEMBERS!=='undefined'?TEAM_MEMBERS:
 function actByName(name){const m=(typeof TEAM_MEMBERS!=='undefined'?TEAM_MEMBERS:[]).find(t=>t.name===name);return m?m.avatar:'AM';}
 function actRel(min){min=Math.max(0,Math.round(min||0));if(min<1)return'Just now';if(min<60)return min+'m ago';const h=Math.floor(min/60);if(h<24)return h+'h ago';const d=Math.floor(h/24);if(d===1)return'Yesterday';if(d<7)return d+'d ago';const w=Math.floor(d/7);return w+'w ago';}
 let _actSeq=0;
-function mkAct(type,o){o=o||{};const m=ACT_META[type]||ACT_META.note;const ts=o.ts==null?0:o.ts;return{id:o.id||('a'+(++_actSeq)),type,cat:m.cat,label:o.label||m.label,chip:m.chip,Icon:m.Icon,ic:m.ic,title:o.title||'',body:o.body||'',actor:o.actor||actActor(o.by||'AM'),ts,timeLabel:o.timeLabel||actRel(ts),payload:o.payload||null,source:o.source||null};}
+function mkAct(type,o){o=o||{};const m=ACT_META[type]||ACT_META.note;const ts=o.ts==null?0:o.ts;return{id:o.id||('a'+(++_actSeq)),type,cat:m.cat,label:o.label||m.label,chip:m.chip,Icon:m.Icon,ic:m.ic,title:o.title||'',body:o.body||'',actor:o.actor||actActor(o.by||'AM'),ts,timeLabel:o.timeLabel||actRel(ts),payload:o.payload||null,source:o.source||null,via:o.via||null};} // via: the AI app that made the change for this person (PROPOSED: proposals/2026-12-ai-apps.md)
 // ── Activity outcome / playbook option lists ──
 const ACT_CALL_OUTCOMES=['Discovery','Follow-up','Demo','Negotiation','Check-in','Deal nurturing','Support','Other'];
 // Per-record activity generators (deterministic, representative demo mix)
@@ -7531,6 +7532,7 @@ function actLeadOwn(l){
   const own=l.owner||'AM';const A=actActor(own).name;const st=l.status||'New';
   // Lead API (proposals/2026-10-lead-api.md): `notes` becomes the first note; owner = whoever generated the key; status = the workspace default.
   const out=l.createdVia==='api'?[
+    ...(l.id===103?[mkAct('note',{ts:12,by:'AM',via:'Claude',title:'Note added',body:'Spoke with Priya. The team is 12 people and wants to start in January. Send pricing on Friday.'})]:[]), // PROPOSED: AI apps
     ...(l.notes?[mkAct('note',{ts:60,by:'nrtur',title:'Note added',body:l.notes})]:[]),
     ...(st!=='New'?[mkAct('field',{ts:30,by:own,label:'STATUS CHANGE',title:'Status changed — New → '+st,body:'',payload:{field:'Status',from:'New',to:st}})]:[]),
     mkAct('field',{ts:61,by:'nrtur',label:'ASSIGNMENT',title:'Assigned to '+A,body:'',payload:{field:'Owner',from:'—',to:A}}),
@@ -7605,7 +7607,7 @@ function ActSelect({value,options,onChange,Icon}){
   </div>);
 }
 function ActFromTo({from,to,className}){return(<span className={['inline-flex items-center gap-1.5',className||''].join(' ')}><span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md bg-white/[0.05] text-white/55 border border-white/[0.08] max-w-[120px] truncate">{from}</span><I.ArrowRight size={11} className="text-white/30 shrink-0"/><span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md bg-brand-500/12 text-brand-200 border border-brand-500/25 max-w-[140px] truncate">{to}</span></span>);}
-function ActActorLine({e}){return(<div className="flex items-center gap-2 pt-2 mt-1 border-t border-white/[0.04]"><span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-semibold text-white shrink-0" style={{background:e.actor.color}}>{e.actor.avatar}</span><span className="text-[11px] text-white/45">{e.actor.name}</span><span className="text-[11px] text-white/25">· {e.timeLabel}</span></div>);}
+function ActActorLine({e}){return(<div className="flex items-center gap-2 pt-2 mt-1 border-t border-white/[0.04]"><span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-semibold text-white shrink-0" style={{background:e.actor.color}}>{e.actor.avatar}</span><span className="text-[11px] text-white/45">{e.actor.name}{e.via?', via '+e.via:''}</span><span className="text-[11px] text-white/25">· {e.timeLabel}</span></div>);}
 // ── per-type expanded bodies ──
 function ActCallExpanded({e}){
   const p=e.payload||{};
@@ -7721,7 +7723,7 @@ function ActivityCardRow({e,open,toggle,goTo}){
       <I.ChevronDown size={15} className={(open?'rotate-180 ':'')+'text-white/35 transition-transform shrink-0 mt-1.5'}/>
     </div>
     {open&&<div className="px-4 pb-3.5">{actExpandedBody(e)}</div>}
-    <div className="flex items-center gap-2 px-4 py-2 border-t border-white/[0.04] flex-wrap"><span className="text-[11px] text-white/50 shrink-0">{e.timeLabel}</span><span className="text-white/20 shrink-0">·</span><span className="text-[11px] text-white/45">By {e.actor.name}</span></div>
+    <div className="flex items-center gap-2 px-4 py-2 border-t border-white/[0.04] flex-wrap"><span className="text-[11px] text-white/50 shrink-0">{e.timeLabel}</span><span className="text-white/20 shrink-0">·</span><span className="text-[11px] text-white/45">By {e.actor.name}{e.via?', via '+e.via:''}</span></div>
   </div>);
 }
 // Compact one-line row (routine activities) — muted, no card, still fully expandable
@@ -7734,7 +7736,8 @@ function ActivityCompactRow({e,open,toggle,goTo}){
       {p.from&&p.to&&<ActFromTo from={p.from} to={p.to} className="shrink-0"/>}
       {e.source&&<span onClick={_actStop()} className="shrink-0 hidden md:inline-flex"><ActivitySourceChip src={e.source} goTo={goTo}/></span>}
       {e.payload&&e.payload.sequence&&<span onClick={_actStop()} className="shrink-0 inline-flex"><SeqActChip sq={e.payload.sequence}/></span>}
-      <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-semibold text-white shrink-0" style={{background:e.actor.color}} title={e.actor.name}>{e.actor.avatar}</span>
+      <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-semibold text-white shrink-0" style={{background:e.actor.color}} title={e.actor.name+(e.via?', via '+e.via:'')}>{e.actor.avatar}</span>
+      {e.via&&<span className="text-[11px] text-white/50 shrink-0">via {e.via}</span>}
       <span className="text-[11px] text-white/50 shrink-0">{e.timeLabel}</span>
       <I.ChevronDown size={13} className={(open?'rotate-180 ':'')+'text-white/30 transition-transform shrink-0'}/>
     </div>
@@ -13761,7 +13764,7 @@ function ReportsPage({goTo}){
 const SETTINGS_PAGE_META={
   'settings-general':'General','settings-properties':'Custom fields','settings-team':'Team','settings-compliance':'Compliance','settings-billing':'Billing & usage',
   'settings-tags':'Tags','settings-statuses':'Statuses',
-  'settings-duplicates':'Duplicates','settings-scoring':'Lead scoring','settings-integrations':'Integrations','settings-phone-numbers':'Phone numbers',
+  'settings-duplicates':'Duplicates','settings-scoring':'Lead scoring','settings-integrations':'Integrations','settings-ai-apps':'AI apps','settings-phone-numbers':'Phone numbers',
   'settings-suppression':'Suppression list','settings-notifications':'Notifications',
   'settings-frequency':'Message frequency','settings-reengagement':'Re-engagement','settings-tasks':'Tasks & reminders',
   'email-templates':'Email templates','sms-templates':'SMS templates',
@@ -15800,6 +15803,209 @@ function FacebookLeadAdsCard({goTo,stackLevel}){
     </React.Fragment>
   );
 }
+// ── AI apps (PROPOSED: proposals/2026-12-ai-apps.md) ── a person connects nrtur to their own AI app (Claude, ChatGPT, Gemini, or any app that supports MCP with OAuth) and it works as that person, with that person's rights.
+// Pages: settings-ai-apps (switch, setup, connections, recent actions), connect-ai-app (the Allow screen), plus a small card on settings-integrations.
+// Plan: every plan (its own feature, ai_apps; not api_access, which is off on Solo and Team). No delete, no sending, no email reading.
+// Demo: the AI apps preview toggle, or window.__nrturAiApps('on'|'off'|'none'|'readall'|'member'|'memberoff'|'readonly').
+const AI_APPS_URL='https://mcp.nrtur.io/mcp';
+// How to connect, per app. The apps change their menus often, so check the steps again before launch.
+const AI_APPS_GUIDES=[
+  {k:'claude',l:'Claude',steps:['Copy the address above.','In Claude, open Connectors, click Add, then Add custom connector. Paste the address.','Click Connect, sign in to nrtur and press Allow.'],note:'Works on every Claude plan. Free allows one custom connector. On Team and Enterprise, an owner of your Claude account adds nrtur first.'},
+  {k:'chatgpt',l:'ChatGPT',steps:['Copy the address above.','In ChatGPT on the web, open Plugins, click the plus button, then Add custom MCP server. Paste the address and choose OAuth.','Create it as a plugin, sign in to nrtur and press Allow.'],note:'OpenAI offers this on ChatGPT Business, Enterprise and Edu, and an admin may need to add it first. If you don’t see Add custom MCP server, your account can’t add it.'},
+  {k:'gemini',l:'Gemini',steps:['Copy the address above.','In Gemini on the web, open Settings, then Connected Apps. Click Add a custom app and paste the address.','Click Next, sign in to nrtur and press Allow.'],note:'Google offers this only for personal accounts, 18 or older, in the US and in English. Work and school accounts can’t add it.'},
+  {k:'other',l:'Other apps',steps:['Copy the address above.','In your AI app, find where to add an MCP server or a custom connector. Paste the address and choose OAuth if it asks.','Sign in to nrtur and press Allow.'],note:'The app must support remote MCP servers with OAuth sign-in. We test Claude, ChatGPT and Gemini. Other apps may work, but we can’t promise it. An owner or admin must allow “Any other app” first.'},
+];
+const AI_APPS_VIEWS=[{k:'on',l:'On'},{k:'off',l:'Off (first visit)'},{k:'none',l:'No connections'},{k:'readall',l:'Read only for everyone'},{k:'member',l:'Member view'},{k:'memberoff',l:'Member, off'},{k:'readonly',l:'Read-only workspace'}];
+const AI_APPS_SEED=[
+  {id:'c1',app:'Claude',host:'claude.ai',who:'Alex Morgan',code:'AM',color:'#3475CE',access:'change',on:'Dec 2, 2026',last:'12 min ago'},
+  {id:'c2',app:'ChatGPT',host:'chatgpt.com',who:'Sarah Chen',code:'SC',color:'#855ED7',access:'read',on:'Dec 9, 2026',last:'yesterday'},
+];
+// One row per AI action: time, person, app, what was done, the record, the result. Never the chat, the search words or the text that was read or written.
+const AI_APPS_LOG=[
+  ['12 min ago','c1','change','Added a note','Priya Desai','ok'],['13 min ago','c1','read','Opened a lead','Priya Desai','ok'],['14 min ago','c1','read','Searched records',null,'ok'],
+  ['2h ago','c1','change','Created a task','Priya Desai','ok'],['2h ago','c1','read','Listed deals',null,'ok'],['Yesterday 16:20','c2','read','Opened the pipeline forecast',null,'ok'],
+  ['Yesterday 16:18','c2','change','Tried to change a deal stage',null,'Read only'],['Yesterday 16:17','c2','read','Listed deals',null,'ok'],['Yesterday 09:41','c1','change','Changed a lead status','Priya Desai','ok'],
+  ['Yesterday 09:40','c1','read','Listed leads',null,'ok'],['Dec 21, 15:30','c1','change','Tried to change a lead status',null,'Automation running'],['Dec 21, 11:02','c1','read','Listed tasks',null,'ok'],['Dec 21, 11:01','c1','read','Searched records',null,'Too many requests'],
+].map((r,i)=>({id:'al'+i,at:r[0],conn:r[1],kind:r[2],what:r[3],rec:r[4],res:r[5]}));
+const AI_KNOWN=['Claude','ChatGPT','Gemini'];
+const _aiApps={view:'on',on:true,readAll:false,any:false,allowed:AI_KNOWN.slice(),conns:AI_APPS_SEED.slice(),subs:new Set()};
+function aiAppOk(app){return AI_KNOWN.indexOf(app)>=0?_aiApps.allowed.indexOf(app)>=0:_aiApps.any;}
+function _aiSet(p){Object.assign(_aiApps,p);_aiApps.subs.forEach(f=>f());}
+function aiAppsPick(v){_aiSet({view:v,on:!(v==='off'||v==='memberoff'),readAll:v==='readall',any:false,allowed:AI_KNOWN.slice(),conns:(v==='off'||v==='memberoff'||v==='none')?[]:AI_APPS_SEED.slice()});}
+try{window.__nrturAiApps=aiAppsPick;}catch(e){}
+function useAiApps(){const [,b]=React.useReducer(x=>x+1,0);React.useEffect(()=>{_aiApps.subs.add(b);return()=>{_aiApps.subs.delete(b);};},[]);return _aiApps;}
+function useAiAppsGate(st){const bc=React.useContext(BillingContext);return{readOnly:st.view==='readonly'||capWorkspaceReadOnly(bc)};}
+const AI_CAN_READ='Leads, contacts, companies, deals, tasks, notes, calls (not recordings or voicemails) and text messages that you can see';
+const AI_CAN_CHANGE='Add notes and tasks. Create and edit leads, contacts, companies and deals';
+const AI_CANT=['Delete anything, or send emails or texts itself','Add or change an email or phone on an existing record, or change the main contact on an existing deal','Change who can see a record, or the owner of a private record','Create or edit tasks for other people','Edit a record while an automation running on it can still send an email or text','Make calls, read emails, or open settings and billing'];
+function AiAccessChip({access}){const c=access==='change';return(<span className={'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-medium ring-1 shrink-0 '+(c?'text-brand-300 bg-brand-500/10 ring-brand-500/25':'text-white/65 bg-white/[0.05] ring-white/[0.10]')}>{c?<I.Edit size={10}/>:<I.Eye size={10}/>}{c?'Read and make changes':'Read only'}</span>);}
+function AiPerm({ok,children}){return(<li className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-white/75"><span className={'mt-0.5 shrink-0 '+(ok?'text-emerald-300':'text-white/40')}>{ok?<I.Check size={13} stroke={2.4}/>:<I.X size={13}/>}</span><span>{children}</span></li>);}
+// Small card on Settings › Integrations. It only shows the state and opens the page.
+function AiAppsCard({goTo}){
+  const st=useAiApps();const n=st.conns.length;
+  const line=!st.on?'Off':(n===1?'On · 1 connection':'On · '+n+' connections');
+  return(<div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] p-5 flex items-center gap-3 flex-wrap" data-ai-apps-card>
+    <div className="w-10 h-10 rounded-xl bg-brand-500/12 ring-1 ring-brand-500/25 text-brand-300 flex items-center justify-center shrink-0"><I.Sparkles size={17}/></div>
+    <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-white">AI apps</p><p className="text-[12px] text-white/50 mt-0.5">Let people use nrtur from their own AI app, such as Claude, ChatGPT or Gemini.</p></div>
+    <span className="text-[12px] text-white/55 shrink-0">{line}</span>
+    <button onClick={()=>goTo('settings-ai-apps')} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[12px] font-medium text-white/75 hover:text-white bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] transition-all shrink-0">Open<I.ArrowRight size={12}/></button>
+  </div>);
+}
+function AiAppsLog({conns,goTo}){
+  const [who,setWho]=React.useState('all');const [kind,setKind]=React.useState('all');
+  const seed=(id)=>AI_APPS_SEED.find(c=>c.id===id);
+  const rows=AI_APPS_LOG.filter(r=>(who==='all'||r.conn===who)&&(kind==='all'||r.kind===kind));
+  const SEL='pl-3 pr-8 py-1.5 rounded-lg border border-white/[0.10] text-[12px] text-white/80 outline-none appearance-none cursor-pointer';
+  const sel=(label,v,set,opts)=>(<div className="relative"><select aria-label={label} value={v} onChange={e=>set(e.target.value)} className={SEL} style={{colorScheme:'dark',background:'var(--s850)'}}>{opts.map(([k,l])=>(<option key={k} value={k}>{l}</option>))}</select><I.ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/35 pointer-events-none"/></div>);
+  return(<div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] p-5" data-ai-apps-log>
+    <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
+      <div className="min-w-0"><p className="text-[14px] font-semibold text-white">Recent AI actions</p><p className="text-[12px] text-white/50 mt-0.5">The last 30 days. We don’t save the chat or the text the AI read.</p></div>
+      <div className="flex items-center gap-2 flex-wrap">{sel('Filter by person',who,setWho,[['all','Everyone'],...AI_APPS_SEED.map(c=>[c.id,c.who])])}{sel('Filter by type',kind,setKind,[['all','Reads and changes'],['read','Reads'],['change','Changes']])}</div>
+    </div>
+    {rows.length?<div tabIndex={0} aria-label="Recent AI actions" className="scroll-area flex flex-col overflow-y-auto rounded-lg border border-white/[0.06] bg-white/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40" style={{maxHeight:320}}>
+      {rows.map((r,i)=>{const c=seed(r.conn);return(<div key={r.id} className={['flex items-center gap-x-3 gap-y-1 px-3 py-2 flex-wrap',i<rows.length-1?'border-b border-white/[0.04]':''].join(' ')}>
+        <span className="w-[108px] shrink-0 text-[11px] text-white/45 tabular-nums">{r.at}</span>
+        <span className="w-[150px] shrink-0 text-[12px] text-white/75 truncate">{c.who} · {c.app}</span>
+        <span className="flex-1 min-w-[160px] text-[12px] text-white/75">{r.what}{r.rec&&<React.Fragment>{' · '}<button onClick={()=>goTo('lead-detail',103)} className="font-medium text-brand-300 hover:text-brand-200">{r.rec}</button></React.Fragment>}</span>
+        <span className={'inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium ring-1 shrink-0 '+(r.res==='ok'?'text-emerald-300 bg-emerald-500/10 ring-emerald-500/25':'text-amber-200 bg-amber-500/10 ring-amber-500/25')}>{r.res==='ok'?'Done':'Refused: '+r.res.toLowerCase()}</span>
+      </div>);})}
+    </div>:<p className="text-[12px] text-white/55 px-3 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">No actions match these filters.</p>}
+  </div>);
+}
+function SettingsAiAppsPage({goTo}){
+  const st=useAiApps();const g=useAiAppsGate(st);
+  const {confirmNode,openConfirm}=useConfirm();
+  const [guideK,setGuideK]=React.useState('claude');const guide=AI_APPS_GUIDES.find(x=>x.k===guideK);
+  const isAdmin=settingsIsAdmin()&&st.view!=='member'&&st.view!=='memberoff';
+  const conns=isAdmin?st.conns:st.conns.filter(c=>c.who===CURRENT_USER.name);
+  const canUse=st.on&&!g.readOnly;
+  const CARD='rounded-2xl border border-white/[0.06] bg-white/[0.03] p-5';
+  const turnOn=()=>openConfirm({title:'Turn on AI apps?',body:'People in this workspace can then connect their own AI app. The data they ask about goes to the company that makes that AI app. Each person sees only what they can already see in nrtur.',confirmLabel:'Turn on',onConfirm:()=>{_aiSet({on:true});custToast('AI apps are on');}});
+  const turnOff=()=>openConfirm({title:'Turn off AI apps?',body:'Every connection in this workspace stops working right away. Nothing in nrtur is deleted. If you turn it on again, the same connections work again.',confirmLabel:'Turn off',danger:true,onConfirm:()=>{_aiSet({on:false});custToast('AI apps are off');}});
+  const remove=(c)=>{const mine=c.who===CURRENT_USER.name;openConfirm({title:mine?'Remove your '+c.app+' connection?':'Remove '+c.who+'’s '+c.app+' connection?',body:(mine?'It stops working right away. To use it again, connect again from '+c.app+'.':'It stops working right away. While AI apps are on, '+c.who+' can connect again.'),confirmLabel:'Remove',danger:true,onConfirm:()=>{_aiSet({conns:_aiApps.conns.filter(x=>x.id!==c.id)});custToast('Connection removed');}});};
+  const toggleApp=(a,on)=>{const n=st.conns.filter(c=>c.app===a).length;const go=()=>{_aiSet({allowed:on?_aiApps.allowed.filter(x=>x!==a):AI_KNOWN.filter(x=>x===a||_aiApps.allowed.indexOf(x)>=0)});custToast(on?a+' is no longer allowed':a+' is allowed');};
+    if(on&&n)openConfirm({title:'Stop allowing '+a+'?',body:(n===1?'1 connection stops':n+' connections stop')+' working right away. It works again if you allow '+a+' again.',confirmLabel:'Stop allowing',danger:true,onConfirm:go});else go();};
+  const toggleAny=()=>{if(st.any){_aiSet({any:false});custToast('Other apps are no longer allowed');return;}openConfirm({title:'Allow any other app?',body:'People can then connect apps that nrtur doesn’t know. A fake app could get everything that person can see. Allow this only if your team needs another app.',confirmLabel:'Allow any other app',danger:true,onConfirm:()=>{_aiSet({any:true});custToast('Other apps are allowed');}});};
+  const step=(n,t)=>(<li className="flex items-start gap-3 text-[12.5px] text-white/75 leading-relaxed"><span className="w-5 h-5 rounded-full bg-white/[0.06] ring-1 ring-white/[0.10] text-[11px] font-semibold text-white/70 flex items-center justify-center shrink-0">{n}</span><span>{t}</span></li>);
+  return(
+    <SettingsShell active="settings-ai-apps" goTo={goTo} subtitle="Use nrtur from Claude, ChatGPT, Gemini and other AI apps.">
+      {g.readOnly&&<CapGateBox reason="This workspace is read-only. AI apps that are already connected can read, but not change anything. New connections need a plan." remedy="See plans" goTo={goTo}/>}
+      <div className={CARD}>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-500/12 ring-1 ring-brand-500/25 text-brand-300 flex items-center justify-center shrink-0"><I.Sparkles size={17}/></div>
+          <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-white">Allow AI apps in this workspace</p><p className="text-[12px] text-white/50 mt-0.5">Each person signs in with their own nrtur login. The AI can only see and do what that person can.</p></div>
+          {isAdmin?<span aria-label="Allow AI apps in this workspace"><Toggle on={st.on} onChange={v=>v?turnOn():turnOff()} disabled={g.readOnly&&!st.on}/></span>:<span className="text-[12px] font-medium text-white/60 shrink-0">{st.on?'On':'Off'}</span>}
+        </div>
+        {!isAdmin&&!st.on&&<div role="note" className="mt-4 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 flex items-center gap-2.5 text-[12px] text-white/70"><I.Lock size={13} className="text-white/45 shrink-0"/>Ask an owner or admin to turn on AI apps.</div>}
+        {isAdmin&&st.on&&<div className="mt-4 flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+          <div className="min-w-0 flex-1"><p className="text-[12.5px] text-white/85 font-medium">Read only for everyone</p><p className="text-[11.5px] text-white/50 mt-0.5">When on, no AI app can change anything, even if a person allowed changes.</p></div>
+          <span aria-label="Read only for everyone"><Toggle on={st.readAll} onChange={v=>{_aiSet({readAll:v});custToast(v?'AI apps can now only read':'Changes are allowed again');}} disabled={g.readOnly}/></span>
+        </div>}
+        {isAdmin&&st.on&&<div className="mt-2 px-3 py-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06]" data-ai-apps-allowed>
+          <p className="text-[12.5px] text-white/85 font-medium">Allowed AI apps</p><p className="text-[11.5px] text-white/50 mt-0.5">People can connect only these apps. If you turn one off, its connections stop right away.</p>
+          <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2">
+            {AI_KNOWN.map(a=>{const on=st.allowed.indexOf(a)>=0;const lastOne=on&&st.allowed.length===1;return(<label key={a} title={lastOne?'Keep at least one. To stop all AI apps, use the switch above.':undefined} className="inline-flex items-center gap-2 text-[12.5px] text-white/80 cursor-pointer"><input type="checkbox" checked={on} disabled={g.readOnly||lastOne} onChange={()=>toggleApp(a,on)} className="accent-emerald-600"/>{a}</label>);})}
+            <label className="inline-flex items-center gap-2 text-[12.5px] text-white/80 cursor-pointer"><input type="checkbox" checked={st.any} disabled={g.readOnly} onChange={()=>toggleAny()} className="accent-emerald-600"/>Any other app</label>
+          </div>
+        </div>}
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
+          <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can</p><ul className="flex flex-col gap-2"><AiPerm ok>{'Read '+AI_CAN_READ.charAt(0).toLowerCase()+AI_CAN_READ.slice(1)}</AiPerm><AiPerm ok>{AI_CAN_CHANGE}</AiPerm></ul></div>
+          <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can’t</p><ul className="flex flex-col gap-2">{AI_CANT.map(t=>(<AiPerm key={t}>{t}</AiPerm>))}</ul></div>
+        </div>
+      </div>
+      {canUse&&<div className={CARD} data-ai-apps-setup>
+        <p className="text-[14px] font-semibold text-white">Connect your AI app</p>
+        <p className="text-[12px] text-white/50 mt-0.5 mb-4">The address is the same for every app. You need your own account with the AI app.</p>
+        <div className="flex items-center gap-2 mb-4">
+          <div className="flex-1 min-w-0 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-black/30 border border-white/[0.08] font-mono text-[12.5px] text-white/80 overflow-hidden"><I.Globe size={13} className="text-white/35 shrink-0"/><span className="truncate select-all">{AI_APPS_URL}</span></div>
+          <button onClick={()=>leadApiCopy(AI_APPS_URL)} className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl text-[12px] font-medium text-white/70 hover:text-white bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] transition-all shrink-0"><I.Copy size={13}/>Copy</button>
+        </div>
+        <div role="tablist" aria-label="AI app" className="inline-flex max-w-full overflow-x-auto items-center gap-0.5 p-0.5 rounded-xl bg-white/[0.04] border border-white/[0.08] mb-4">{AI_APPS_GUIDES.map(x=>(<button key={x.k} type="button" role="tab" aria-selected={guideK===x.k} onClick={()=>setGuideK(x.k)} className={['px-3 py-1.5 rounded-lg text-[12px] font-medium whitespace-nowrap transition-all',guideK===x.k?'bg-brand-500/20 text-brand-200 ring-1 ring-brand-500/30':'text-white/60 hover:text-white'].join(' ')}>{x.l}</button>))}</div>
+        <ol className="flex flex-col gap-2.5">{guide.steps.map((t,i)=>(<React.Fragment key={i}>{step(i+1,t)}</React.Fragment>))}</ol>
+        <p className="text-[11.5px] text-white/50 mt-4 leading-relaxed">{guide.note}</p>
+        <div className="mt-4 pt-4 border-t border-white/[0.06] flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-[12px] text-white/55">Then try: “Which of my deals have not moved in two weeks?”</p>
+          <button onClick={()=>goTo('connect-ai-app')} className="text-[12px] font-medium text-brand-300 hover:text-brand-200 shrink-0">See the Allow screen (prototype only)</button>
+        </div>
+      </div>}
+      {(conns.length>0||st.on)&&<div className={CARD} data-ai-apps-connections>
+        <p className="text-[14px] font-semibold text-white">{isAdmin?'Connections':'Your connections'}</p>
+        <p className="text-[12px] text-white/50 mt-0.5 mb-3">{!st.on?'These connections don’t work right now. You can still remove them.':'A connection ends by itself after 90 days without use.'}</p>
+        {conns.length?<div className="rounded-xl bg-white/[0.03] border border-white/[0.06]">
+          {conns.map((c,i)=>(<div key={c.id} className={['flex items-center gap-x-3 gap-y-2 px-3 py-2.5 flex-wrap',i<conns.length-1?'border-b border-white/[0.04]':''].join(' ')}>
+            <span className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{background:c.color}}>{c.code}</span>
+            <div className="flex-1 min-w-[180px]"><p className="text-[12.5px] text-white/85 font-medium">{c.app} <span className="font-normal text-white/50">· {c.who}{c.who===CURRENT_USER.name?' (you)':''}</span></p><p className="text-[11.5px] text-white/50">Connected {c.on} · Last used {c.last}</p></div>
+            {!aiAppOk(c.app)?<span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium ring-1 shrink-0 text-amber-200 bg-amber-500/10 ring-amber-500/25">Not allowed</span>:<AiAccessChip access={(st.readAll||g.readOnly)?'read':c.access}/>}
+            <button onClick={()=>remove(c)} className="px-2.5 py-1.5 rounded-lg text-[12px] font-medium text-red-300 hover:bg-red-500/10 transition-all shrink-0">Remove</button>
+          </div>))}
+        </div>:<p className="text-[12px] text-white/55 px-3 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">{isAdmin?'Nobody has connected an AI app yet.':'You haven’t connected an AI app yet.'}</p>}
+      </div>}
+      {isAdmin&&st.conns.length>0&&<AiAppsLog goTo={goTo}/>}
+      {confirmNode}
+      <PreviewStateToggle label="AI apps" options={AI_APPS_VIEWS} value={st.view} onChange={aiAppsPick}/>
+    </SettingsShell>
+  );
+}
+// The Allow screen (page id connect-ai-app). The AI app opens it in the browser; a signed-out person signs in first, then lands here.
+const AI_ALLOW_STATES=[['ok','Claude'],['chatgpt','ChatGPT'],['gemini','Gemini'],['readall','Read only for everyone'],['unknown','Unknown app (any other app allowed)'],['naadmin','Unknown app, owner or admin'],['namember','Unknown app, member'],['knadmin','Claude turned off, owner or admin'],['knmember','Claude turned off, member'],['twows','Two workspaces'],['offadmin','Off, owner or admin'],['offmember','Off, member'],['readonly','Read-only workspace'],['bad','Broken link']];
+function ConnectAiAppPage({goTo,nav}){
+  const [state,setState]=React.useState((nav&&nav.state)||'ok');
+  const [access,setAccess]=React.useState('read');
+  const [ws,setWs]=React.useState('Bloom Co');
+  const [done,setDone]=React.useState(null); // null | 'allowed' | 'cancelled'
+  const unknown=state==='unknown';const [app,host,company]=unknown?['Sales Helper','sales-helper.example',null]:state==='chatgpt'?['ChatGPT','chatgpt.com','OpenAI']:state==='gemini'?['Gemini','gemini.google.com','Google']:['Claude','claude.ai','Anthropic'];
+  const forced=state==='readall';const eff=forced?'read':access;
+  const back=()=>goTo('settings-ai-apps');
+  const BTN='w-full py-3 rounded-xl text-[13px] font-semibold text-white bg-brand-500 hover:bg-brand-400 shadow-brand transition-all';
+  const shell=(children)=>(<div className="h-full overflow-y-auto scroll-area" style={{background:'var(--s950)'}}><div className="min-h-full flex items-center justify-center py-10">
+    <GlowBg/>
+    <div className="relative z-10 w-full max-w-[480px] px-4 sm:px-6">
+      <div className="rounded-2xl border border-white/[0.06] backdrop-blur-md p-6 sm:p-8" style={{background:'var(--auth-card)'}}>{children}</div>
+      <div className="mt-3 flex items-center justify-center gap-2 text-[11px] text-white/45"><label htmlFor="ai-allow-demo">Demo state:</label><select id="ai-allow-demo" value={state} onChange={e=>{setState(e.target.value);setDone(null);setAccess('read');}} className="bg-transparent text-white/60 outline-none" style={{colorScheme:'dark'}}>{AI_ALLOW_STATES.map(([k,l])=>(<option key={k} value={k}>{l}</option>))}</select></div>
+    </div></div></div>);
+  const msg=(Ic,tone,title,body,label,act)=>shell(<div className="text-center">
+    <div className={'w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 ring-2 '+tone}><Ic size={28}/></div>
+    <h1 className="text-white text-[21px] font-bold mb-2 leading-tight">{title}</h1><p className="text-white/60 text-[13px] mb-6 leading-relaxed">{body}</p>
+    <button onClick={act||back} className={BTN}>{label}</button></div>);
+  const AMB='bg-amber-500/10 ring-amber-500/30 text-amber-300',GRN='bg-emerald-500/10 ring-emerald-500/30 text-emerald-300',GRY='bg-white/[0.04] ring-white/[0.10] text-white/60';
+  if(done==='allowed')return msg(I.Check,GRN,app+' is connected','You can close this tab and go back to '+app+'. To remove it, open Settings › AI apps.','Open AI apps settings');
+  if(done==='cancelled')return msg(I.X,GRY,'Nothing was connected',app+' can’t see your nrtur data.','Open AI apps settings');
+  if(state==='bad')return msg(I.AlertTriangle,AMB,'This link doesn’t work','It may be old or already used. Go back to your AI app and connect again.','Open nrtur',()=>goTo('dashboard'));
+  if(state==='offmember')return msg(I.Lock,GRY,'AI apps are off','Ask an owner or admin of Bloom Co to turn them on. Then connect again.','Open nrtur',()=>goTo('dashboard'));
+  if(state==='offadmin')return msg(I.Lock,GRY,'AI apps are off','You can turn them on for Bloom Co. People can then connect their own AI app. The data they ask about goes to the company that makes that AI app.','Turn on and continue',()=>{_aiSet({on:true});setState('ok');});
+  if(state==='naadmin')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','nrtur doesn’t know this app. The request comes from sales-helper.example. If you trust it, allow it with “Any other app” in Settings › AI apps, then connect again.','Open AI apps settings');
+  if(state==='knadmin')return msg(I.Lock,GRY,'Claude is turned off in Bloom Co','An owner or admin turned off Claude for this workspace. To use it, allow Claude in Settings › AI apps, then connect again.','Open AI apps settings');
+  if(state==='knmember')return msg(I.Lock,GRY,'Claude is turned off in Bloom Co','Ask an owner or admin of Bloom Co to allow it. Then connect again.','Open nrtur',()=>goTo('dashboard'));
+  if(state==='namember')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','Ask an owner or admin of Bloom Co. If you didn’t start this yourself, close this page.','Open nrtur',()=>goTo('dashboard'));
+  if(state==='readonly')return msg(I.CreditCard,AMB,'This workspace is read-only',effCanManageBilling()?'Choose a plan to connect an AI app.':'Your workspace owner needs to choose a plan before you can connect an AI app.',effCanManageBilling()?'See plans':'Open nrtur',()=>goTo(effCanManageBilling()?'settings-billing':'dashboard'));
+  const opt=(k,t,d)=>{const on=eff===k;const dis=forced&&k==='change';return(<button type="button" role="radio" aria-checked={on} disabled={dis} onClick={()=>setAccess(k)} className={['w-full text-left flex items-start gap-3 px-3.5 py-3 rounded-xl border transition-all disabled:opacity-45 disabled:cursor-not-allowed',on?'bg-brand-500/10 border-brand-500/40':'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.05]'].join(' ')}>
+    <span className={'mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 '+(on?'border-brand-400':'border-current text-white/45')}>{on&&<span className="w-1.5 h-1.5 rounded-full bg-brand-400"/>}</span>
+    <span className="min-w-0"><span className="block text-[13px] font-semibold text-white">{t}</span><span className="block text-[12px] text-white/60 mt-0.5 leading-relaxed">{d}</span></span></button>);};
+  return shell(<React.Fragment>
+    <div className="flex flex-col items-center text-center mb-5">
+      <div className="flex items-center gap-3 mb-4"><NrturMark size={44} r={12}/><I.Plug size={16} className="text-white/40"/><span className="w-11 h-11 rounded-xl bg-white/[0.06] ring-1 ring-white/[0.12] text-white/80 flex items-center justify-center"><I.Sparkles size={19}/></span></div>
+      <h1 className="text-white text-[21px] font-bold leading-tight">Connect {app} to nrtur?</h1>
+      <p className="text-white/60 text-[12.5px] mt-1.5">The request comes from <span className="font-medium text-white/85">{host}</span></p>
+    </div>
+    {unknown&&<div role="alert" className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/25 text-[12px] text-amber-200 leading-relaxed mb-4"><I.AlertTriangle size={14} className="shrink-0 mt-0.5"/>We don’t know this app. Continue only if you started this yourself and trust {host}.</div>}
+    <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] mb-4">
+      <span className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{background:CURRENT_USER.color}}>{CURRENT_USER.avatar}</span>
+      <span className="min-w-0 flex-1 text-[12.5px] text-white/80 truncate">{CURRENT_USER.name} · alex@bloom.co</span>
+      {state==='twows'?<select aria-label="Workspace" value={ws} onChange={e=>setWs(e.target.value)} className="px-2 py-1 rounded-lg border border-white/[0.10] text-[12px] text-white/85 outline-none" style={{colorScheme:'dark',background:'var(--s850)'}}><option>Bloom Co</option><option>Bloom Studio</option></select>:<span className="text-[12px] text-white/55 shrink-0">{ws}</span>}
+    </div>
+    <div role="radiogroup" aria-label="Access" className="flex flex-col gap-2 mb-4">
+      {opt('read','Read only',AI_CAN_READ+'.')}
+      {opt('change','Read and make changes',forced?'An admin allows only reading in this workspace.':AI_CAN_CHANGE+'.')}
+    </div>
+    <p className="text-[12px] font-medium text-white/60 mb-2">The AI can’t</p>
+    <ul className="flex flex-col gap-1.5 mb-4">{AI_CANT.map(t=>(<AiPerm key={t}>{t}</AiPerm>))}</ul>
+    <div className="px-3.5 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[12px] text-white/65 leading-relaxed mb-5 flex flex-col gap-1.5">
+      <p>What you ask about is sent to {unknown?'the company behind '+host:company+', the company behind '+app}. Their privacy rules apply to it.</p>
+      {eff==='change'&&<p>A change made by the AI can start your automations, but their email and text steps are skipped. Text the AI wrote, such as a name or a company, can appear in messages sent later.</p>}
+    </div>
+    <div className="flex gap-3"><button onClick={()=>setDone('cancelled')} className="flex-1 py-3 rounded-xl text-[13px] font-medium text-white/75 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] transition-all">Cancel</button><button onClick={()=>{_aiSet({conns:[{id:'c'+Date.now(),app,host,who:CURRENT_USER.name,code:'AM',color:CURRENT_USER.color,access:eff,on:leadApiToday(),last:'just now'},..._aiApps.conns.filter(c=>c.who!==CURRENT_USER.name||c.app!==app)]});setDone('allowed');}} className={BTN+' flex-1'}>Allow</button></div>
+  </React.Fragment>);
+}
 function SettingsIntegrationsPage({goTo}){
   const ma=React.useContext(MailAccountsContext);
   const [mailboxModal,setMailboxModal]=React.useState(false);
@@ -15828,6 +16034,7 @@ function SettingsIntegrationsPage({goTo}){
           <div key={acc.addr} className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06]"><span className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{background:acc.color}}>{acc.initials}</span><span className="min-w-0 flex-1"><span className="block text-[12.5px] text-white/85 truncate">{acc.addr}</span><span className="flex items-center gap-1.5 flex-wrap"><span className={'text-[10.5px] inline-flex items-center gap-1 '+st.cls}><span className={'w-1 h-1 rounded-full '+st.dot}/>{st.label}</span><span className="text-[10.5px] text-white/45">· Connected by {privMemberName(_mm.by)}</span></span></span><MbxBadge vis={_mm.vis}/>{acc.provider&&<ProviderBadge provider={acc.provider}/>}{mbxCanOpen(acc.addr)&&<button onClick={()=>goTo&&goTo('inbox')} className="text-[11.5px] font-medium text-white/60 hover:text-white shrink-0">Open</button>}{_mine&&<button onClick={()=>setMbxSettings(acc.addr)} title="Mailbox settings" aria-label={'Mailbox settings for '+acc.addr} className="w-6 h-6 rounded-md text-white/45 hover:text-white hover:bg-white/[0.06] flex items-center justify-center shrink-0"><I.Settings size={12}/></button>}{canManage&&stateOf(acc,i)==='reconnect'&&<button onClick={reconnect} disabled={reconnecting} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/15 disabled:opacity-50 transition-all"><I.History size={11}/>{reconnecting?'Reconnecting…':'Reconnect'}</button>}{canManage&&<button onClick={()=>openConfirm({title:'Disconnect '+acc.addr+'?',body:'This permanently removes the mailbox and deletes every synced email and conversation for it. This can’t be undone. You can reconnect the account later, but its mail will need to sync again from scratch.',confirmLabel:'Disconnect mailbox',danger:true,onConfirm:()=>{ma.disconnect(acc.addr);custToast(acc.addr+' disconnected');}})} className="text-[11.5px] font-medium text-red-300 hover:text-red-200 shrink-0">Disconnect</button>}</div>);})}</div>}
         {canConnect&&<button onClick={()=>setMailboxModal(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[12px] font-semibold text-brand-300 bg-brand-500/10 border border-brand-500/25 hover:bg-brand-500/15 transition-all"><I.Plus size={12} stroke={2.4}/>{has?'Add another account':'Connect account'}</button>}
       </div>
+      <AiAppsCard goTo={goTo}/>{/* PROPOSED: proposals/2026-12-ai-apps.md */}
       <LeadApiCard goTo={goTo} stackToggle={has}/>
       <FacebookLeadAdsCard goTo={goTo} stackLevel={has?2:1}/>
       {mailboxModal&&<MailboxConnectModal close={()=>setMailboxModal(false)} onConnected={(acct)=>ma.connect(acct)}/>}
@@ -18452,7 +18659,7 @@ function App(){
   React.useEffect(()=>{window.__nrturOpenSearch=()=>setSearchOpen(true);window.__nrturGoTo=jumpTo;return()=>{delete window.__nrturOpenSearch;delete window.__nrturGoTo;};},[jumpTo]);
   React.useEffect(()=>{const fn=(e)=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setSearchOpen(true);}};document.addEventListener('keydown',fn);return()=>document.removeEventListener('keydown',fn);},[]);
   const p={goTo,nav};
-  const MARKETING_PAGES=['signup','signin','forgot-password','verify-email','reset-expired','accept-invite','unsubscribe','onboarding-1','onboarding-2','onboarding-3','onboarding-4'];
+  const MARKETING_PAGES=['signup','signin','forgot-password','verify-email','reset-expired','accept-invite','connect-ai-app','unsubscribe','onboarding-1','onboarding-2','onboarding-3','onboarding-4'];
   const isApp=!MARKETING_PAGES.includes(page);
   return(
     <RoleProvider>
@@ -18470,6 +18677,7 @@ function App(){
       {page==='verify-email'      && <EmailVerificationPendingPage {...p}/>}
       {page==='reset-expired'     && <ResetExpiredPage {...p}/>}
       {page==='accept-invite'     && <AcceptInvitePage key={(()=>{try{return JSON.stringify(nav||{});}catch(e){return 'x';}})()} {...p}/>}
+      {page==='connect-ai-app'    && <ConnectAiAppPage {...p}/>}
       {page==='unsubscribe'       && <UnsubscribePage {...p}/>}
       {page==='onboarding-1'      && <OnboardingPage step={1} {...p}/>}
       {page==='onboarding-2'      && <OnboardingPage step={2} {...p}/>}
@@ -18506,6 +18714,7 @@ function App(){
       {page==='settings-general'  && <SettingsGeneralPage {...p}/>}
       {page==='settings-properties' && <SettingsPropertiesPage {...p}/>}
       {page==='settings-integrations' && <SettingsIntegrationsPage {...p}/>}
+      {page==='settings-ai-apps'  && <SettingsAiAppsPage {...p}/>}
       {page==='settings-phone-numbers' && <SettingsPhoneNumbersPage {...p}/>}
       {page==='settings-notifications' && <SettingsNotificationsPage {...p}/>}
       {page==='settings-tasks' && <SettingsTasksPage {...p}/>}

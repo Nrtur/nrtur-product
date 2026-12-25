@@ -62,6 +62,10 @@ Plan limits are checked **before** role checks where both apply. For example, se
 - **Pre-launch permission fixes:** tag delete, other people's call logs and tasks, converted-lead edits and the activity feed become owner/admin only (members keep their own calls and tasks); a read-only workspace refuses every write. See [../proposals/2026-11-pre-launch-permission-fixes.md](../proposals/2026-11-pre-launch-permission-fixes.md).
 - **Lead API v2** (named keys, request log): owner and admin create, rename, regenerate and revoke keys and see Recent requests; members see the key list read-only and no log. See [../proposals/2026-10-lead-api-v2.md](../proposals/2026-10-lead-api-v2.md).
 
+## Proposed (under review)
+
+- **AI apps:** owner and admin turn it on or off, choose which AI apps are allowed, see and remove every connection, and see Recent AI actions; every member can connect their own AI app and remove it. The AI has the same rights as the person, without delete, direct sending, adding or changing an email or phone on an existing record, changing the main contact on an existing deal, changing who can see a record, starting automated emails or texts, editing a record while a running automation on it can still send a message, creating or editing tasks for other people, reading emails, settings or billing. See [../proposals/2026-12-ai-apps.md](../proposals/2026-12-ai-apps.md).
+
 ## Known gaps (code, not design)
 
 - **The activity feed is not role-checked in the API.** `GET /activities` has no role gate, so a member can fetch the whole workspace's activity feed through the API. Only the UI hides it.
