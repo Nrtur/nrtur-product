@@ -209,7 +209,7 @@ Two releases, one design.
 
 - **Whoever can see the call can hear it, with two exceptions:**
   - a recorded call that had no contact when it was made: only the people on the call, owners and admins. After a private lead with that number is converted, the lead's owner too (see "Contacts and leads");
-  - the calls of a deleted private contact: only its owner at the moment of deletion, plus the workspace's owners and admins. This is only for calls that had the contact when they were made (see "How long, and deletion").
+  - the calls of a deleted private contact: only its owner at the moment of deletion, plus the workspace's owners and admins. This covers every call and voicemail of that contact, except recorded calls that had no contact when they were made, which keep their own rule above (see "How long, and deletion").
 - Calls of a private contact stay with the people who can see that record, for audio, transcript, summary, search and notifications. Everyone else gets a 404. **One exception:** if the recorded call had no contact when it was made, the people on that call keep it, as described above.
 - **nrtur staff don't listen or read.** Our internal tools have no way to play audio or show a transcript; they show only the status and errors. The few engineers who can reach production storage use it only to repair a fault, and that access is logged.
 - Plays, downloads and deletes are saved with the person and time.
@@ -331,4 +331,4 @@ These smaller choices are new. Merging accepts them as written:
 7. No fixed limit on voicemails; we get an alert at 100 a day on one number.
 8. The person on a locked call still sees that call after it joins a private contact, with the phone number only.
 9. Deleting a contact deletes a locked recording only if the person who deletes the contact can play it.
-10. A teammate who saves the number as a contact can play **new** recorded calls with it, by the normal rules for contacts. Old recordings stay locked.
+10. A teammate who saves the number as a contact can play **new** recorded calls with it, by the normal rules for contacts. Old recordings stay locked. **Side effect:** if a teammate saves the number of someone else's private lead as their own private contact, new calls with that number belong to the teammate's contact. The lead's owner then can't see or play them, even their own calls, unless they are an owner or admin. Hiding those calls is today's behaviour; the recording is what is new.
