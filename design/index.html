@@ -2866,7 +2866,7 @@ const NOTIF_SEED=[
   {id:'n2',type:'assignment',text:'Sarah Chen assigned you a task',sub:'Follow up on Meridian renewal · due today',time:'25m ago',group:'today',unread:true,mention:false,assigned:true,avatar:'SC',color:'#3475CE',page:'tasks'},
   {id:'n3',type:'lead',text:'New lead assigned to you',sub:'Olivia Bennett · Brightwave Studio',time:'1h ago',group:'today',unread:true,mention:false,assigned:true,avatar:'OB',color:'#25855E',page:'leads'},
   {id:'n4',type:'task',text:'Task overdue',sub:'Send pricing sheet to Nova Growth',time:'2h ago',group:'today',unread:true,mention:false,assigned:true,avatar:'AM',color:'#F0947F',page:'tasks'},
-  {id:'n5',type:'call',text:'Missed call',sub:'Priya Nair · +1 (415) 555-0142',time:'3h ago',group:'today',unread:true,mention:false,assigned:false,avatar:'PN',color:'#3475CE',page:'inbox'},
+  {id:'n5',type:'call',text:'New voicemail',sub:'Priya Nair · 0:34',time:'3h ago',group:'today',unread:true,mention:false,assigned:false,avatar:'PN',color:'#3475CE',page:'inbox'},
   {id:'n6',type:'sequence',text:'Reply to sequence',sub:'Luca Bianchi replied to “Welcome Sequence”',time:'4h ago',group:'today',unread:false,mention:false,assigned:false,avatar:'LB',color:'#25855E',page:'inbox',secondary:{label:'View sequence',page:'email-sequence-builder'}},
   {id:'n7',type:'system',text:'Automation failed',sub:'“New lead follow-up” · a step errored',time:'Yesterday',group:'earlier',unread:false,mention:false,assigned:false,avatar:'⚡',color:'#9D6C20',page:'settings-automations'},
   {id:'n8',type:'import',text:'Import finished',sub:'contacts.csv · 284 rows imported',time:'Yesterday',group:'earlier',unread:false,mention:false,assigned:false,avatar:'⚡',color:'#9D6C20',page:'contacts'},
@@ -7490,7 +7490,7 @@ function actContactOwn(c){
       {from:A,ts:260,snippet:'Sharing a couple of times that work this week — does Thursday 2pm PT suit you?'},
       {from:them,ts:1500,snippet:'Could we find time this week for a quick walkthrough?'},
     ]}}),
-    mkAct('call',{ts:1500,by:own,title:'Outbound call · Connected — '+them,body:'Walked through pricing on the annual plan; sending the proposal next.'}),
+    mkAct('call',{ts:1500,by:own,title:'Outbound call · Connected — '+them,body:'Walked through pricing on the annual plan; sending the proposal next.',payload:{cr:'tl',them,recLen:'14:32'}}),
     mkAct('mms',{ts:900,by:own,title:'Text thread with '+them,body:'4 messages · 2 photos'}),
     mkAct('note',{ts:1560,by:own,title:'Very interested in annual plan',body:'Wants to move forward with the annual retainer. Budget confirmed with finance; champion is '+them+'. Watch-out: needs SSO before a wider rollout.'}),
     mkAct('task',{ts:300,by:own,label:'TASK DUE',title:'Prepare proposal draft',body:'Draft the annual proposal incl. sandbox + SSO notes.',payload:{due:'Tomorrow, 5:00 PM',priority:'High',assignee:A,related:them}}),
@@ -7591,7 +7591,7 @@ function ActivitySourceChip({src,goTo}){
 // ── Importance: rich expandable cards vs compact one-line rows ──
 function actImportance(e){
   const p=e.payload||{};
-  if(e.type==='call')return (p.summary||p.rec||(p.transcript&&p.transcript.length))?'important':'routine';
+  if(e.type==='call')return (p.cr||p.summary||p.rec||(p.transcript&&p.transcript.length))?'important':'routine';
   if(e.type==='meeting'||e.type==='sms'||e.type==='mms')return 'important';
   if(e.type==='email')return (e.body||(p.thread&&p.thread.length))?'important':'routine';
   if(e.type==='note')return 'important';
@@ -7621,8 +7621,9 @@ function ActCallExpanded({e}){
       {p.recLen&&<span className="inline-flex items-center gap-1 text-[11px] font-mono text-white/45"><I.Clock size={10}/>{p.recLen}</span>}
       {p.outcome&&<span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md bg-white/[0.05] text-white/65 border border-white/[0.08]">{p.outcome}</span>}
     </div>
+    {p.cr&&<CrMediaBlock id={p.cr} them={p.them} rep={e.actor.name} bare/>}
     <div>
-        <textarea value={notes} onChange={ev=>setNotes(ev.target.value)} onClick={_actStop()} placeholder="Add call notes…" rows={3} className="mt-2.5 w-full rounded-xl bg-white/[0.04] border border-white/[0.08] focus:border-brand-500/40 outline-none px-3 py-2.5 text-[13px] text-white placeholder:text-white/30 resize-y"/>}
+        <textarea value={notes} onChange={ev=>setNotes(ev.target.value)} onClick={_actStop()} placeholder="Add call notes…" rows={3} className="mt-2.5 w-full rounded-xl bg-white/[0.04] border border-white/[0.08] focus:border-brand-500/40 outline-none px-3 py-2.5 text-[13px] text-white placeholder:text-white/30 resize-y"/>
     </div>
   </div>);
 }
@@ -7707,7 +7708,7 @@ function actExpandedBody(e){
 }
 function actPreview(e){
   const p=e.payload||{};
-  if(e.type==='call')return (p.summary&&p.summary[0])||e.body;
+  if(e.type==='call'){const _m=p.cr&&crMedia(p.cr);return (_m&&_m.status==='ready'&&_m.summary&&_m.summary.text)||(p.summary&&p.summary[0])||e.body;}
   if(e.type==='sms'||e.type==='mms'){const m=(p.thread||[]);const last=m[m.length-1]||m[0];return last?(last.media&&!last.text?'📷 Photo':last.text):e.body;}
   return e.body;
 }
@@ -8024,8 +8025,10 @@ function SoftphoneDock({name,phone,onClose,onEnded}){
     <div className="p-4 flex flex-col gap-3 overflow-y-auto scroll-area">
       <div><p className="text-[14px] font-medium text-white truncate">{name}</p>{st==='idle'?<input value={to} onChange={e=>setTo(e.target.value)} aria-label="Number to call" className="mt-1 w-full px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.10] text-[13px] text-white font-mono outline-none focus:border-brand-500/40"/>:<p className="text-[12px] text-white/50 font-mono mt-0.5">{to}</p>}</div>
       {st==='idle'&&<label className="block"><span className="text-[10.5px] font-medium text-white/45 uppercase tracking-[0.14em]">Caller ID</span><select value={from} onChange={e=>setFrom(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg text-[12.5px] text-white outline-none border border-white/[0.10]" style={{background:'var(--s850)',colorScheme:'dark'}}>{nums.map(n=>(<option key={n.number} value={n.number}>{n.number}</option>))}</select></label>}
+      {st==='idle'&&<CrDialHint number={from}/>}
       {st==='live'&&<React.Fragment>
         <p className="text-center text-[22px] font-semibold text-white tabular-nums" aria-label="Call duration">{mmss(sec)}</p>
+        <CrLiveSign number={from}/>
         {digits&&<p className="text-center text-[12px] font-mono text-white/50 truncate">{digits}</p>}
         <div className="flex gap-2">
           <button onClick={()=>setMuted(m=>!m)} aria-pressed={muted} className={CTRL+' '+(muted?'bg-amber-500/15 border-amber-500/30 text-amber-200':'bg-white/[0.04] border-white/[0.08] text-white/70 hover:bg-white/[0.07]')}>{muted?<I.MicOff size={14}/>:<I.Mic size={14}/>}{muted?'Unmute':'Mute'}</button>
@@ -11942,6 +11945,175 @@ function callStats(history){
   const reasons=Object.keys(rc).sort((a,b)=>rc[b]-rc[a]);
   return{total,talk,answerRate,avg,outcomes,topReason:reasons[0]||'—',spark:history.map(e=>e.dur?parseDur(e.dur):0).reverse()};
 }
+// ── Call recordings and voicemail ── PROPOSED: proposals/2026-12-call-recordings-and-voicemail.md (not built) ──
+// Per number: Voicemail, Record incoming, Record outgoing. All off by default. The audio is simulated here (no sound).
+// Demo: window.__nrturRecordings('on'|'off'|'incoming'|'empty'|'team'|'member') or the Recordings preview toggle.
+const CR_VIEWS=[{k:'on',l:'All on'},{k:'off',l:'All off (new number)'},{k:'incoming',l:'Incoming call'},{k:'empty',l:'Balance empty'},{k:'team',l:'Solo/Team (voicemail only)'},{k:'member',l:'Member view'}];
+const CR_NOTICE='This call is recorded and transcribed by an AI service.';
+const CR_GREETING='Sorry, we can’t take your call right now. Please leave a message after the tone. Messages are transcribed by an AI service.';
+const CR_KEEP=[['30','30 days'],['90','90 days'],['365','1 year'],['0','Forever']];
+const _crStore={view:'on',num:{},media:{},keep:'365',subs:new Set()};
+function _crSet(p){Object.assign(_crStore,p);_crStore.subs.forEach(f=>f());}
+function crSetView(view){_crSet({view,num:{},media:{}});}
+try{window.__nrturRecordings=crSetView;}catch(e){}
+function useCr(){const [,b]=React.useReducer(x=>x+1,0);React.useEffect(()=>{_crStore.subs.add(b);return()=>{_crStore.subs.delete(b);};},[]);return _crStore;}
+function crAdmin(){return _crStore.view!=='member'&&settingsIsAdmin();}
+function crHasRecording(){return _crStore.view!=='team';}
+function crNum(id){const on=_crStore.view!=='off';const o={vm:on,recIn:on,recOut:on,custom:false,text:'',...(_crStore.num[id]||{})};if(!crHasRecording()){o.recIn=false;o.recOut=false;}return o;}
+function crNumSet(id,p){_crSet({num:{..._crStore.num,[id]:{...(_crStore.num[id]||{}),...p}}});}
+function crMediaSet(id,p){_crSet({media:{..._crStore.media,[id]:{...(_crStore.media[id]||{}),...p}}});}
+function crRecordsOut(number){const n=(_livePhoneNumbers||[]).find(x=>x.number===number);return !!n&&crNum(n.id).recOut;}
+function CrToggle({level}){const st=useCr();return(<div className="fixed left-0 right-0 h-0 z-[80]" style={{bottom:52*(level||0),transform:'translateZ(0)'}}><PreviewStateToggle label="Recordings" options={CR_VIEWS} value={st.view} onChange={crSetView}/></div>);}
+// Sample media by call id. status: ready | saving | failed | expired. tx (transcript) and sum (summary): ready | working | failed | none.
+const CR_TALK=[[0,'n',CR_NOTICE],[4,'a','Hi, thanks for picking up. Is now still a good time?'],[9,'b','Yes, perfect. I looked at the plan you sent over.'],[15,'a','Great. Did anything stand out, or was anything missing?'],[21,'b','The price works for us. I need to check the start date with our finance team.'],[29,'a','Of course. Would the first of next month work?'],[34,'b','I think so. Can you send the contract by Friday so they can read it?'],[41,'a','I will send it on Thursday and call you on Monday to go through it.'],[48,'b','That works. Thank you.']];
+const CR_TALK_SUM={text:'The price is agreed. The contact needs their finance team to confirm the start date.',next:['Send the contract by Friday','Call on Monday to go through it']};
+const CR_MEDIA={
+  1:{kind:'rec',len:872,status:'ready',tx:'ready',sum:'ready',lines:CR_TALK,summary:CR_TALK_SUM},
+  2:{kind:'rec',len:250,status:'ready',tx:'ready',sum:'ready',lines:CR_TALK,summary:CR_TALK_SUM,stopped:'Alex Morgan stopped the recording at 4:10.'},
+  3:{kind:'rec',len:1338,status:'ready',tx:'working',sum:'working'},
+  5:{kind:'rec',len:1864,status:'expired',tx:'none',sum:'none'},
+  6:{kind:'rec',len:352,status:'ready',tx:'failed',sum:'none'},
+  7:{kind:'rec',len:700,status:'failed',tx:'none',sum:'none'},
+  9:{kind:'vm',len:34,status:'ready',tx:'ready',sum:'ready',isNew:true,lines:[[0,'b','Hi, this is Priya from Atlas Consult.'],[4,'b','I have one question about the proposal before I sign it.'],[10,'b','Does the price include training for the whole team, or only for two people?'],[18,'b','Please call me back today if you can. I am free after three. Thank you.']],summary:{text:'Priya wants to know if the price includes training for the whole team before signing.',next:['Call Priya back today after 3 PM']}},
+  10:{kind:'vm',len:21,status:'ready',tx:'working',sum:'working',isNew:true},
+  11:{kind:'vm',len:6,status:'ready',tx:'none',sum:'none',heardBy:'Sarah Chen'},
+  // No contact when the call was made: locked for the team. The people on the call, owners and admins can play it.
+  12:{kind:'rec',len:287,status:'ready',tx:'ready',sum:'ready',limited:true,lines:CR_TALK,summary:CR_TALK_SUM},
+  // Same rule, but the signed-in member was on this call, so they can play it in the Member view too.
+  13:{kind:'rec',len:198,status:'ready',tx:'ready',sum:'ready',limited:true,mine:true,lines:CR_TALK,summary:CR_TALK_SUM},
+  tl:{kind:'rec',len:872,status:'ready',tx:'ready',sum:'ready',lines:CR_TALK,summary:CR_TALK_SUM},
+};
+function crMedia(id){const m=CR_MEDIA[id];if(!m)return null;return {...m,...(_crStore.media[id]||{})};}
+function crHit(text,q){if(!q)return text;const i=text.toLowerCase().indexOf(q.toLowerCase());if(i<0)return text;return(<React.Fragment>{text.slice(0,i)}<mark className="rounded px-0.5 bg-amber-400/30 text-white">{text.slice(i,i+q.length)}</mark>{text.slice(i+q.length)}</React.Fragment>);}
+// One block for a voicemail or a recording: player, AI summary, transcript. Used in Inbox › Calls and on record timelines.
+function CrMediaBlock({id,them,rep,bare}){
+  const st=useCr();const m=crMedia(id);
+  const {confirmNode,openConfirm}=useConfirm();
+  const [playing,setPlaying]=React.useState(false);
+  const [pos,setPos]=React.useState(0);
+  const [speed,setSpeed]=React.useState(1);
+  const [q,setQ]=React.useState('');
+  const len=m?m.len:0;
+  React.useEffect(()=>{if(!playing)return;const t=setInterval(()=>setPos(p=>Math.min(len,p+0.25*speed)),250);return()=>clearInterval(t);},[playing,speed,len]);
+  React.useEffect(()=>{if(playing&&pos>=len)setPlaying(false);},[pos,playing,len]);
+  if(!m)return null;
+  const vm=m.kind==='vm';const noun=vm?'voicemail':'recording';const admin=crAdmin();
+  const toast=(t)=>{if(window.__nrturToast)window.__nrturToast(t,'success');};
+  const play=()=>{if(playing){setPlaying(false);return;}if(pos>=len)setPos(0);setPlaying(true);if(vm&&m.isNew)crMediaSet(id,{isNew:false,heardBy:CURRENT_USER.name||'Alex Morgan'});};
+  const del=()=>openConfirm({title:'Delete this '+noun+'?',body:'This deletes the audio, the transcript and the summary for everyone. The call stays in the call log. You cannot undo this.',confirmLabel:'Delete '+noun,danger:true,onConfirm:()=>{setPlaying(false);crMediaSet(id,{status:'deleted',isNew:false});toast((vm?'Voicemail':'Recording')+' deleted');}});
+  const LBL='text-[11px] font-medium text-white/45 uppercase tracking-[0.14em]';
+  const ICON='w-8 h-8 rounded-lg flex items-center justify-center text-white/55 hover:text-white hover:bg-white/[0.06] transition-colors';
+  const wrap=bare?'flex flex-col gap-3.5':'rounded-2xl bg-white/[0.03] border border-white/[0.06] p-4 flex flex-col gap-3.5';
+  const line=(Ic,text)=>(<p className="flex items-start gap-2 text-[12.5px] text-white/55 leading-relaxed"><Ic size={13} className="shrink-0 mt-[3px] text-white/40"/><span>{text}</span></p>);
+  const head=(<div className="flex items-center gap-2">{vm?<I.Voicemail size={14} className="text-brand-300 shrink-0"/>:<I.Mic size={14} className="text-brand-300 shrink-0"/>}<p className="text-[13px] font-semibold text-white">{vm?'Voicemail':'Call recording'}</p>
+    {vm&&m.isNew&&<span className="px-1.5 py-0.5 rounded-md text-[10.5px] font-medium bg-brand-500/15 text-brand-200 ring-1 ring-brand-500/30">New</span>}
+    {vm&&!m.isNew&&m.heardBy&&m.status==='ready'&&<span className="text-[11.5px] text-white/45">Listened to by {m.heardBy}</span>}
+    <span className="flex-1"/>
+    {admin&&m.status==='ready'&&<React.Fragment><button onClick={()=>toast('Download started')} title={'Download '+noun} aria-label={'Download '+noun} className={ICON}><I.Download size={14}/></button><button onClick={del} title={'Delete '+noun} aria-label={'Delete '+noun} className={ICON}><I.Trash size={14}/></button></React.Fragment>}
+  </div>);
+  if(m.status!=='ready'){
+    const txt={saving:'Saving the '+noun+'. It will show here in a few minutes.',failed:'This '+noun+' could not be saved. The call itself was logged.',expired:'Deleted after '+(m.keep||'1 year')+', as set in Settings › Phone numbers.',contact:'Deleted 30 days after the contact was deleted.',deleted:'Deleted by '+(CURRENT_USER.name||'an admin')+'.'}[m.status];
+    return(<div className={wrap} onClick={e=>e.stopPropagation()}>{head}{line(m.status==='failed'?I.AlertTriangle:m.status==='saving'?I.Clock:I.Trash,txt)}</div>);
+  }
+  if(m.limited&&!admin&&!m.mine)return(<div className={wrap} onClick={e=>e.stopPropagation()}>{head}{line(I.Lock,'This recording is locked. Ask an owner or admin if you need it.')}</div>);
+  const lines=m.lines||[];const shown=q.trim()?lines.filter(l=>l[2].toLowerCase().includes(q.trim().toLowerCase())):lines;
+  const cur=lines.reduce((a,l,i)=>l[0]<=pos?i:a,-1);
+  const who=(k)=>k==='n'?'Message':k==='a'?(rep||'Alex Morgan'):(them||'Caller');
+  return(<div className={wrap} onClick={e=>e.stopPropagation()}>
+    {head}
+    <div className="flex items-center gap-3">
+      <button onClick={play} aria-label={(playing?'Pause ':'Play ')+noun} className="w-9 h-9 rounded-full bg-brand-500 hover:bg-brand-400 text-white flex items-center justify-center shrink-0 transition-colors">{playing?<I.Pause size={14}/>:<I.Play size={14}/>}</button>
+      <span className="text-[11.5px] font-mono text-white/55 tabular-nums shrink-0">{fmtDur(pos)}</span>
+      <input type="range" min={0} max={len} step={1} value={pos} onChange={e=>setPos(Number(e.target.value))} aria-label="Position" className="flex-1 min-w-0" style={{accentColor:'var(--accent)'}}/>
+      <span className="text-[11.5px] font-mono text-white/55 tabular-nums shrink-0">{fmtDur(len)}</span>
+      <button onClick={()=>setSpeed(s=>s===1?1.5:s===1.5?2:1)} title="Playback speed" aria-label={'Playback speed '+speed+'x'} className="w-10 py-1 rounded-lg text-[11.5px] font-medium text-white/65 bg-white/[0.04] border border-white/[0.08] hover:text-white transition-colors shrink-0">{speed}×</button>
+    </div>
+    {m.stopped&&line(I.Info,m.stopped)}
+    {m.limited&&line(I.Lock,(m.mine&&!admin?'You can play this because you were on the call. ':'')+'This recording is locked for the rest of the team, because the number was not a contact when the call was made.')}
+    {m.sum==='ready'&&m.summary&&<div className="border-t border-white/[0.06] pt-3.5"><p className={LBL}>Summary</p><p className="text-[13px] text-white/85 leading-relaxed mt-1.5">{m.summary.text}</p>{m.summary.next.length>0&&<ul className="mt-2 flex flex-col gap-1 list-disc pl-4 text-[13px] text-white/70 leading-relaxed">{m.summary.next.map(n=>(<li key={n}>{n}</li>))}</ul>}<p className="text-[11.5px] text-white/45 mt-2">Written by AI from the transcript. It can contain mistakes.</p></div>}
+    <div className="border-t border-white/[0.06] pt-3.5 flex flex-col gap-2.5">
+      <div className="flex items-center gap-3 flex-wrap"><p className={LBL}>Transcript</p><span className="flex-1"/>{m.tx==='ready'&&!vm&&<label className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.08] rounded-lg px-2.5 py-1 focus-within:border-brand-500/40"><I.Search size={11} className="text-white/40"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search transcript" aria-label="Search transcript" className="bg-transparent outline-none text-[12px] text-white placeholder:text-white/30 w-[130px]"/></label>}</div>
+      {m.tx==='working'&&line(I.Clock,'Writing the transcript and summary. This usually takes a few minutes.')}
+      {m.tx==='failed'&&<div className="flex items-start gap-3 flex-wrap">{line(I.AlertTriangle,'The transcript could not be written. You can still play the audio.')}<button onClick={()=>{crMediaSet(id,{tx:'working',sum:'working'});toast('Trying again');}} className="text-[12.5px] font-medium text-brand-300 hover:text-brand-200 transition-colors">Try again</button></div>}
+      {m.tx==='none'&&line(I.Info,'No speech was found, so there is no transcript.')}
+      {m.tx==='ready'&&(shown.length===0?<p className="text-[12.5px] text-white/50">No words match “{q.trim()}”.</p>:<div className="flex flex-col">{shown.map(l=>{const on=playing&&lines[cur]===l;return(<button key={l[0]} onClick={()=>setPos(l[0])} title="Go to this part" className={['w-full text-left flex items-start gap-3 rounded-lg px-2 -mx-2 py-1.5 transition-colors',on?'bg-brand-500/[0.10]':'hover:bg-white/[0.04]'].join(' ')}><span className="text-[11px] font-mono text-white/45 tabular-nums shrink-0 mt-[3px] w-8">{fmtDur(l[0])}</span><span className={['text-[13px] leading-relaxed min-w-0',l[1]==='n'?'text-white/50':'text-white/80'].join(' ')}>{!vm&&<span className={['font-medium mr-1.5',l[1]==='a'?'text-brand-300':'text-white'].join(' ')}>{who(l[1])}</span>}{crHit(l[2],q.trim())}</span></button>);})}</div>)}
+    </div>
+    {confirmNode}
+  </div>);
+}
+// Live call: the "Recording" sign is always visible while recording. Stop is final for this call.
+function CrLiveSign({number,incoming}){
+  useCr();const [stopped,setStopped]=React.useState(false);
+  if(!incoming&&!crRecordsOut(number))return null;
+  return(<div role="status" className={['flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px]',stopped?'bg-white/[0.04] border-white/[0.08] text-white/60':'bg-red-500/[0.10] border-red-500/25 text-red-200'].join(' ')}>
+    <span className={['w-2 h-2 rounded-full shrink-0',stopped?'bg-white/30':'bg-red-500'].join(' ')} style={stopped?undefined:{animation:'glowPulse 2s ease-in-out infinite'}}/>
+    <span className="flex-1 font-medium">{stopped?'Recording stopped':'Recording'}</span>
+    {!stopped&&<button onClick={()=>setStopped(true)} className="font-medium text-white/80 hover:text-white underline underline-offset-2">Stop recording</button>}
+  </div>);
+}
+// Preview only: a connected incoming call in the softphone dock, so the sign can be reviewed on incoming calls too.
+function CrIncomingCall(){
+  const st=useCr();const on=st.view==='incoming';
+  const [sec,setSec]=React.useState(0);const [muted,setMuted]=React.useState(false);
+  React.useEffect(()=>{if(!on)return;setSec(0);setMuted(false);const t=setInterval(()=>setSec(x=>x+1),1000);return()=>clearInterval(t);},[on]);
+  if(!on)return null;
+  const CTRL='flex-1 flex flex-col items-center gap-1 py-2 rounded-xl text-[11px] font-medium border transition-all bg-white/[0.04] border-white/[0.08] text-white/70 hover:bg-white/[0.07]';
+  return(<div role="dialog" aria-label="Incoming call" className="fixed bottom-6 right-6 z-[175] w-[320px] rounded-2xl border border-white/[0.10] overflow-hidden" style={{background:'var(--pop)',boxShadow:'0 24px 70px rgba(0,0,0,0.6)'}}>
+    <div className="px-4 py-3 border-b border-white/[0.07]"><p className="text-[13px] font-semibold text-white flex items-center gap-2"><I.ArrowDownLeft size={13} className="text-brand-300"/>Incoming call</p></div>
+    <div className="p-4 flex flex-col gap-3">
+      <div><p className="text-[14px] font-medium text-white">Priya Nair</p><p className="text-[12px] text-white/50 font-mono mt-0.5">+1 555-334-7788</p></div>
+      <p className="text-center text-[22px] font-semibold text-white tabular-nums" aria-label="Call duration">{fmtDur(sec)}</p>
+      <CrLiveSign incoming/>
+      <div className="flex gap-2"><button onClick={()=>setMuted(m=>!m)} aria-pressed={muted} className={CTRL}>{muted?<I.MicOff size={14}/>:<I.Mic size={14}/>}{muted?'Unmute':'Mute'}</button><button className={CTRL}><I.Hash size={14}/>Keypad</button></div>
+      <button onClick={()=>crSetView('on')} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13px] font-semibold text-white bg-red-500 hover:bg-red-600 transition-all"><I.PhoneOff size={13}/>End call</button>
+    </div>
+  </div>);
+}
+function CrDialHint({number}){useCr();if(!crRecordsOut(number))return null;return(<p className="flex items-start gap-2 text-[12px] text-white/50 leading-relaxed"><I.Mic size={12} className="shrink-0 mt-[3px]"/><span>This call will be recorded. The person you call hears “{CR_NOTICE}” first.</span></p>);}
+// Inbox › Calls: shown to everyone while the balance cannot cover one minute of a call.
+function CrEmptyBalance({goTo}){
+  const st=useCr();if(st.view!=='empty')return null;
+  const owner=effectiveRole()==='Owner';const nums=(_livePhoneNumbers||[]).filter(n=>!n.released);
+  return(<div role="status" className="px-3 py-2.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/25 text-[12px] text-amber-200 flex items-start gap-2 leading-relaxed"><I.AlertTriangle size={13} className="shrink-0 mt-[2px]"/><div><p className="font-medium">Your balance is too low, so calls to {nums.length===1?'this number':'these numbers'} don’t ring.</p>{nums.map(n=>(<p key={n.id} className="mt-0.5"><span className="font-mono">{n.number}</span>: {crNum(n.id).vm?'callers go to voicemail.':'callers hear that nobody is available.'}</p>))}{!owner&&<p className="mt-0.5">Ask your workspace owner to add credit.</p>}{owner&&<button onClick={()=>goTo&&goTo('settings-billing')} className="mt-1 font-medium text-amber-100 hover:text-white underline underline-offset-2">Add credit</button>}</div></div>);
+}
+// Settings › Phone numbers: one panel per number, opened from its row.
+function CrNumberPanel({n,readOnly,goTo}){
+  useCr();const s=crNum(n.id);const can=crHasRecording();
+  const {confirmNode,openConfirm}=useConfirm();
+  const [draft,setDraft]=React.useState(s.text||'');
+  const toast=(t)=>{if(window.__nrturToast)window.__nrturToast(t,'success');};
+  const setRec=(k,v)=>{const go=()=>{crNumSet(n.id,{[k]:v});toast((k==='recIn'?'Incoming':'Outgoing')+' calls on '+n.number+(v?' will be recorded':' are no longer recorded'));};
+    if(!v){go();return;}
+    openConfirm({title:'Record '+(k==='recIn'?'incoming':'outgoing')+' calls on '+n.number+'?',body:'Everyone who '+(k==='recIn'?'calls this number':'you call from this number')+' first hears “'+CR_NOTICE+'” You are responsible for following the recording laws that apply to you and to the people you talk to.',confirmLabel:'Turn on recording',danger:false,onConfirm:go});};
+  const Row=({title,sub,on,onChange,disabled})=>(<div className="flex items-start justify-between gap-6"><div className="min-w-0"><p className="text-[13px] font-medium text-white">{title}</p><p className="text-[12px] text-white/50 mt-0.5 leading-relaxed max-w-[520px]">{sub}</p></div><Toggle on={on} onChange={onChange} disabled={readOnly||disabled}/></div>);
+  const Opt=({on,label,pick})=>(<label className="flex items-center gap-2 text-[12.5px] text-white/80 cursor-pointer"><input type="radio" name={'crg-'+n.id} checked={on} disabled={readOnly} onChange={pick} style={{accentColor:'var(--accent)'}}/>{label}</label>);
+  return(<div className="w-full border-t border-white/[0.05] mt-1 pt-4 pb-2 flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
+      {Row({title:'Voicemail',sub:'If nobody answers, callers can leave a message of up to 2 minutes. Voicemail is free.',on:s.vm,onChange:v=>{crNumSet(n.id,{vm:v});toast('Voicemail '+(v?'on':'off')+' for '+n.number);}})}
+      {s.vm&&<div className="flex flex-col gap-2.5 pl-3.5 border-l-2 border-white/[0.08]">
+        <div className="flex items-center gap-5 flex-wrap" role="radiogroup" aria-label="Greeting">{Opt({on:!s.custom,label:'Standard greeting',pick:()=>crNumSet(n.id,{custom:false})})}{Opt({on:s.custom,label:'Your own text',pick:()=>crNumSet(n.id,{custom:true})})}</div>
+        {!s.custom?<p className="text-[12.5px] text-white/60 leading-relaxed">“{CR_GREETING}”</p>
+        :<div className="max-w-[520px]"><textarea value={draft} disabled={readOnly} maxLength={300} onChange={e=>setDraft(e.target.value)} rows={3} aria-label="Greeting text" placeholder="Thanks for calling Bloom. Please leave your name and number." className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.10] text-[13px] text-white placeholder:text-white/30 outline-none focus:border-brand-500/40 resize-none"/><div className="flex items-center gap-3 mt-1.5"><span className="text-[11.5px] text-white/45 flex-1">A computer voice reads this text. Tell callers that an AI service transcribes messages. {draft.length}/300</span>{!readOnly&&<button disabled={!draft.trim()||draft===s.text} onClick={()=>{crNumSet(n.id,{text:draft});toast('Greeting saved');}} className="px-3 py-1.5 rounded-lg text-[12px] font-semibold text-white bg-brand-500 hover:bg-brand-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Save greeting</button>}</div></div>}
+      </div>}
+    </div>
+    <div className="flex flex-col gap-3 border-t border-white/[0.05] pt-4">
+      {!can&&<div className="flex items-center gap-3 text-[12.5px] text-white/65"><I.Lock size={13} className="text-white/40 shrink-0"/><span className="flex-1">Call recording is on the Pro and Business plans.</span>{!readOnly&&(effectiveRole()==='Owner'?<button onClick={()=>goTo&&goTo('settings-billing')} className="font-medium text-brand-300 hover:text-brand-200 transition-colors">See plans</button>:<span className="text-white/50">Ask your workspace owner to change the plan.</span>)}</div>}
+      {Row({title:'Record incoming calls',sub:'Callers hear “'+CR_NOTICE+'” before your phones ring.',on:s.recIn,onChange:v=>setRec('recIn',v),disabled:!can})}
+      {Row({title:'Record outgoing calls',sub:'The person you call hears “'+CR_NOTICE+'” when they pick up. You hear ringing until it ends.',on:s.recOut,onChange:v=>setRec('recOut',v),disabled:!can})}
+      {can&&<p className="text-[12px] text-white/45 leading-relaxed">The message can’t be turned off. Recording, transcripts and summaries don’t cost extra. Stop the recording before someone reads out a card number.</p>}
+    </div>
+    {confirmNode}
+  </div>);
+}
+function CrKeepCard({readOnly}){
+  const st=useCr();const {confirmNode,openConfirm}=useConfirm();
+  const days=(k)=>k==='0'?Infinity:Number(k);
+  const pick=(k)=>{const l=(CR_KEEP.find(x=>x[0]===k)||[])[1];const go=()=>{_crSet({keep:k});if(window.__nrturToast)window.__nrturToast('Saved','success');};
+    if(days(k)<days(st.keep))openConfirm({title:'Keep recordings for '+l+'?',body:'Recordings, voicemails, transcripts and summaries older than '+l+' will be deleted within a day. You cannot undo this.',confirmLabel:'Change and delete older',danger:true,onConfirm:go});else go();};
+  return(<div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-5 py-4 flex items-center justify-between gap-6 flex-wrap"><div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-white">Keep recordings and voicemails for</p><p className="text-[12px] text-white/50 mt-0.5 leading-relaxed">After this time the audio, transcript and summary are deleted. The call stays in the call log.</p></div>
+    <div className="relative"><select value={st.keep} disabled={readOnly} onChange={e=>pick(e.target.value)} aria-label="Keep recordings and voicemails for" className="pl-3 pr-8 py-2 rounded-lg bg-white/[0.04] border border-white/[0.10] text-[12.5px] text-white/85 outline-none appearance-none cursor-pointer disabled:opacity-60" style={{colorScheme:'dark',background:'var(--s850)'}}>{CR_KEEP.map(([k,l])=>(<option key={k} value={k}>{l}</option>))}</select><I.ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/35 pointer-events-none"/></div>
+    {confirmNode}</div>);
+}
 // Post-call form: updates the call that was already logged when it ended (never creates one).
 function CallEnrichmentForm({duration,onSave,onSkip,compact}){
   const LBL='text-[11px] font-medium text-white/45 uppercase tracking-[0.14em] block mb-1.5';
@@ -11967,7 +12139,7 @@ function CallEnrichmentForm({duration,onSave,onSkip,compact}){
 }
 // Calls-tab right panel: one call's detail — header, stats, facts, then editable notes.
 function CallDetailView({contact,call,history,onCall,onViewHistory,onSave}){
-  const st=callStats(history);
+  useCr();const st=callStats(history);
   const ini=contact.avatar||((contact.name||'?').slice(0,2).toUpperCase());
   const lastShort=(()=>{if(!history[0])return '—';const s=String(history[0].date).split('·')[0].trim();const parts=s.split(' ');const keep=[];for(const p of parts){if(p.indexOf(':')>=0||p==='AM'||p==='PM')break;keep.push(p);}return (keep.join(' ').replace(/,$/,'')||s);})(); // store dates are 'Today 2:14 PM' — keep the day label, drop the clock
   const stat=(num,label)=>(<div className="rounded-xl bg-white/[0.04] border border-white/[0.06] px-3 py-2"><p className="text-[18px] font-bold text-white leading-none">{num}</p><p className="text-[11px] text-white/45 mt-1">{label}</p></div>);
@@ -11989,7 +12161,8 @@ function CallDetailView({contact,call,history,onCall,onViewHistory,onSave}){
       </div>
       <div className="grid grid-cols-3 gap-2">{stat(st.total,'Total calls')}{stat(fmtTalk(st.talk),'Talk time')}{stat(lastShort,'Last contacted')}</div>
       <div className="-mt-1"><button onClick={onViewHistory} className="text-[12px] text-brand-300 hover:text-brand-200 inline-flex items-center gap-1 transition-colors">View full history<I.ArrowRight size={11}/></button></div>
-      <div className="grid grid-cols-3 gap-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] p-4">{fact('Duration',call.duration&&call.duration!=='0:00'?call.duration:'—')}{fact('When',call.date||'—')}{fact('Status',missed?'Missed':'Connected')}</div>
+      <div className="grid grid-cols-3 gap-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] p-4">{fact('Duration',call.duration&&call.duration!=='0:00'?call.duration:'—')}{fact('When',call.date||'—')}{fact('Status',crMedia(call.id)&&crMedia(call.id).kind==='vm'?'Voicemail':missed?'Missed':'Connected')}</div>
+      <CrMediaBlock id={call.id} them={contact.name}/>
       <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] p-4 flex flex-col gap-3.5">
         <div><label className={LBL}>Outcome</label><select value={outcome} onChange={e=>setOutcome(e.target.value)} className={INP+' appearance-none'} style={selStyle}><option value="">Not set</option>{CALL_OUTCOMES.map(o=>(<option key={o}>{o}</option>))}</select></div>
         <div><label className={LBL}>Reason</label><select value={reason} onChange={e=>setReason(e.target.value)} className={INP+' appearance-none'} style={selStyle}><option value="">Not set</option>{CALL_REASONS.map(o=>(<option key={o}>{o}</option>))}</select></div>
@@ -12040,10 +12213,12 @@ function CallsWorkspace({goTo,onToast,preload,apiRef}){
   React.useEffect(()=>{ if(view==='active'){ timerRef.current=setInterval(()=>setSeconds(s=>s+1),1000); return ()=>clearInterval(timerRef.current); } },[view]);
   const fmtTimer=(s)=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
   const isMissed=(c)=>c.direction==='in'&&(c.duration==='0:00'||/no answer|missed/i.test(c.outcome||'')); // inbound-only: an outbound no-answer is not someone waiting on a callback
-  const isVm=(c)=>/voicemail/i.test(c.outcome||'');
+  useCr(); // PROPOSED: a voicemail is a message a caller left, not the outcome text "Left voicemail" (that one is about calls you made)
+  const isVm=(c)=>{const m=crMedia(c.id);return !!m&&m.kind==='vm'&&m.status!=='deleted';};
+  const isNewVm=(c)=>isVm(c)&&!!crMedia(c.id).isNew;
   const isToday=(c)=>/^today/i.test(c.date||'');
   const _allCalls=(function(){try{return effScopeRows('Contacts',calls||[],r=>r.owner);}catch(e){return calls||[];}})(); // scoped like Contacts/Leads/Deals
-  const counts={missed:_allCalls.filter(isMissed).length,vm:_allCalls.filter(isVm).length,today:_allCalls.filter(isToday).length};
+  const counts={missed:_allCalls.filter(isMissed).length,vm:_allCalls.filter(isVm).length,newVm:_allCalls.filter(isNewVm).length,today:_allCalls.filter(isToday).length};
   // Cursor pages of 20, newest first; filter chips and search refine the LOADED rows, and "Load more" pages the full history.
   const [callPages,setCallPages]=React.useState(1);
   const _loadedCalls=_allCalls.slice(0,callPages*20);const _moreCalls=_allCalls.length>_loadedCalls.length;
@@ -12066,25 +12241,28 @@ function CallsWorkspace({goTo,onToast,preload,apiRef}){
     <div className="w-[380px] shrink-0 border-r border-white/[0.06] flex flex-col crm-pane-list" style={{background:'var(--s900)'}}>
       <div className="shrink-0 px-4 py-3 border-b border-white/[0.05] flex flex-col gap-2.5">
         <div className="flex items-center gap-2 flex-wrap">
-          {[{k:'missed',l:counts.missed+' Missed'},{k:'voicemail',l:counts.vm+' Voicemails'},{k:'today',l:counts.today+' Today'},{k:'all',l:'All'}].map(ch=>(
+          {[{k:'missed',l:counts.missed+' Missed'},{k:'voicemail',l:counts.vm+' Voicemails'+(counts.newVm?' · '+counts.newVm+' new':'')},{k:'today',l:counts.today+' Today'},{k:'all',l:'All'}].map(ch=>(
             <button key={ch.k} onClick={()=>setFilter(ch.k)} className={['px-2.5 py-1 rounded-full text-[11.5px] font-medium transition-all',filter===ch.k?'bg-brand-500 text-white shadow-brand':'bg-white/[0.05] text-white/55 hover:text-white border border-white/[0.08]'].join(' ')}>{ch.l}</button>
           ))}
         </div>
         <div className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.08] rounded-xl px-3 py-1.5 focus-within:border-brand-500/40 transition-all"><I.Search size={12} className="text-white/40"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search calls..." className="bg-transparent outline-none text-[12px] text-white placeholder:text-white/30 w-full"/></div>
         {_canCall&&<div className="flex items-center gap-1 -mt-0.5"><button onClick={openDialer} title="New call" aria-label="New call" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/55 hover:text-white hover:bg-white/[0.06] transition-colors"><I.Phone size={14}/></button><button onClick={()=>setLogOpen(true)} title="Log a call" aria-label="Log a call" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/55 hover:text-white hover:bg-white/[0.06] transition-colors"><I.Edit size={13}/></button></div>}
+        <CrEmptyBalance goTo={goTo}/>
         {!_voiceReady&&settingsIsAdmin()&&<div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/[0.08] border border-amber-500/25 text-[11.5px] text-amber-200"><I.AlertTriangle size={12} className="shrink-0"/><span className="min-w-0 flex-1">Calling isn’t ready.</span><button onClick={()=>onToast&&onToast('Repairing calling setup…','success')} className="shrink-0 font-medium text-amber-100 hover:text-white underline underline-offset-2">Repair</button></div>}
       </div>
       <div className="flex-1 overflow-y-auto scroll-area px-2 py-2">
         {rows.length===0&&<p className="text-[12px] text-white/50 text-center py-10">No calls match.</p>}
         {rows.map(c=>{ const dir=isMissed(c)?'missed':c.direction; return(
-          <div key={c.id} onClick={()=>openDetail(c)} className={['rounded-xl px-4 py-3 hover:bg-white/[0.04] cursor-pointer transition-all border-b border-white/[0.04] flex items-center gap-3 group',detail&&view==='detail'&&detail.name===(c.contact||c.number)?'bg-brand-500/[0.08] ring-1 ring-brand-500/20':''].join(' ')}>
-            <div className="relative shrink-0"><div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold text-white" style={{background:c.color}}>{c.avatar}</div>{isVm(c)&&<span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-brand-500 flex items-center justify-center text-[8px] ring-2 ring-[#131311]">🎵</span>}</div>
+          <div key={c.id} onClick={()=>openDetail(c)} className={['rounded-xl px-4 py-3 hover:bg-white/[0.04] cursor-pointer transition-all border-b border-white/[0.04] flex items-center gap-3 group',detail&&view==='detail'&&detailCallId===c.id?'bg-brand-500/[0.08] ring-1 ring-brand-500/20':''].join(' ')}>
+            <div className="relative shrink-0"><div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-semibold text-white" style={{background:c.color}}>{c.avatar}</div>{isVm(c)&&<span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-brand-500 text-white flex items-center justify-center ring-2 ring-[#131311]"><I.Voicemail size={9}/></span>}</div>
             <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-medium text-white truncate">{c.contact||c.number}</p>
+              <p className={['text-[14px] text-white truncate flex items-center gap-1.5',isNewVm(c)?'font-semibold':'font-medium'].join(' ')}><span className="truncate">{c.contact||c.number}</span>{isNewVm(c)&&<span title="New voicemail" aria-label="New voicemail" className="w-2 h-2 rounded-full bg-brand-500 shrink-0"/>}</p>
               <div className="flex items-center gap-1.5 text-[12px] text-white/50 truncate mt-0.5">
-                <span className={['inline-flex items-center gap-0.5 font-medium shrink-0',dir==='in'?'text-brand-300':dir==='missed'?'text-red-300':'text-emerald-300'].join(' ')}>{dir==='in'?<React.Fragment><I.ArrowDownLeft size={11}/>Incoming</React.Fragment>:dir==='missed'?<React.Fragment><I.X size={10}/>Missed</React.Fragment>:<React.Fragment><I.ArrowUpRight size={11}/>Outgoing</React.Fragment>}</span>
+                <span className={['inline-flex items-center gap-0.5 font-medium shrink-0',dir==='in'?'text-brand-300':dir==='missed'?'text-red-300':'text-emerald-300'].join(' ')}>{dir==='in'?<React.Fragment><I.ArrowDownLeft size={11}/>Incoming</React.Fragment>:dir==='missed'?<React.Fragment><I.X size={10}/>{isVm(c)?'Voicemail':'Missed'}</React.Fragment>:<React.Fragment><I.ArrowUpRight size={11}/>Outgoing</React.Fragment>}</span>
                 <span className="text-white/25">·</span><span className="truncate">{c.date}</span>
                 {c.duration&&c.duration!=='0:00'&&!isVm(c)&&<React.Fragment><span className="text-white/25">·</span><span className="font-mono shrink-0">{c.duration}</span></React.Fragment>}
+                {isVm(c)&&<React.Fragment><span className="text-white/25">·</span><span className="font-mono shrink-0">{fmtDur(crMedia(c.id).len)}</span></React.Fragment>}
+                {!isVm(c)&&crMedia(c.id)&&crMedia(c.id).status==='ready'&&<span title="Recorded" aria-label="Recorded" className="shrink-0 text-white/45"><I.Mic size={11}/></span>}
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0" onClick={e=>e.stopPropagation()}>
@@ -12120,6 +12298,7 @@ function CallsWorkspace({goTo,onToast,preload,apiRef}){
           <div><label className={LBL}>Number</label><div className="flex items-center gap-2"><input value={digits} onChange={e=>{setDigits(e.target.value);setDialContact(null);}} inputMode="tel" placeholder="+1 415 555 0100" className={INP+' font-mono text-[16px] tracking-wide'}/>{digits&&<button onClick={()=>{setDigits(d=>d.slice(0,-1));setDialContact(null);}} title="Backspace" className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/[0.06] transition-all">⌫</button>}</div>
             {dialContact&&<p className="text-[11.5px] text-white/50 mt-1.5">{dialContact.name}</p>}
 </div>
+          <CrDialHint number={callerId}/>
           <div className="grid grid-cols-3 gap-3 justify-items-center">
             {DIGITS.map(([d,sub])=>(<button key={d} onClick={()=>{setDigits(x=>x+d);setDialContact(null);}} className="w-16 h-16 rounded-full bg-white/[0.05] border border-white/[0.08] hover:bg-white/[0.09] active:bg-white/[0.13] text-white text-[20px] font-medium transition-all flex flex-col items-center justify-center leading-none">{d}{sub&&<span className="text-[9px] text-white/30 mt-1 tracking-wider">{sub}</span>}</button>))}
           </div>
@@ -12131,6 +12310,7 @@ function CallsWorkspace({goTo,onToast,preload,apiRef}){
         <div className="w-[72px] h-[72px] rounded-full flex items-center justify-center text-[22px] font-semibold text-white ring-4 ring-brand-500/40" style={{background:dialContact?(dialContact.color||'#2FA877'):'#2FA877',animation:'glowPulse 2s ease-in-out infinite'}}>{dialContact?ini(dialContact):'#'}</div>
         <div className="text-center"><p className="text-[20px] font-semibold text-white">{dialContact?dialContact.name:digits}</p><p className="text-emerald-400 text-[12px] mt-0.5">Connected</p></div>
         <p className="font-mono text-[32px] font-semibold text-white tabular-nums">{fmtTimer(seconds)}</p>
+        <div className="w-full max-w-[320px]"><CrLiveSign number={callerId}/></div>
         <div className="grid grid-cols-3 gap-3">
           <button onClick={()=>setMute(m=>!m)} title="Mute" className={['w-14 h-14 rounded-full flex items-center justify-center text-white transition-all',mute?'bg-white/20 ring-1 ring-white/30':'bg-white/[0.08] hover:bg-white/[0.13]'].join(' ')}>{mute?<I.MicOff size={20}/>:<I.Mic size={20}/>}</button>
           <button onClick={()=>setKeypad(k=>!k)} title="Keypad" className={['w-14 h-14 rounded-full flex items-center justify-center text-white transition-all',keypad?'bg-white/20 ring-1 ring-white/30':'bg-white/[0.08] hover:bg-white/[0.13]'].join(' ')}><I.Hash size={20}/></button>
@@ -12448,6 +12628,7 @@ function InboxPage({goTo,nav}){
         </div>)}
         {tab==='mms'&&<InboxMmsStubPane setTab={setTab}/>}
         {(tab==='push'||tab==='inapp')&&<InboxNotificationPane key={tab} channel={tab} goTo={goTo}/>}
+        {tab==='calls'&&<React.Fragment><CrToggle level={2}/><CrIncomingCall/></React.Fragment>}
         {tab==='calls'&&<CallsWorkspace goTo={goTo} onToast={(m,t)=>{showToast(m);if(window.__nrturToast)window.__nrturToast(m,t||'success');}} preload={callPreload} apiRef={callsApi}/>}
         {tab==='all'&&(mailSynced?(<div className="flex-1 overflow-y-auto scroll-area">
           <div className="h-2"/>
@@ -14127,7 +14308,7 @@ function SettingsBillingPage({goTo}){
         <BillingDialog title="Add credit" sub="Charged to your card on file. Minimum $20." onClose={()=>setDlg(null)} footer={dlg.noCard?<><button onClick={()=>setDlg(null)} className={BILL_BTN2}>Cancel</button><button onClick={()=>{setDlg(null);portal();}} className={BILL_BTN2}>Add a card</button><button onClick={()=>{toast('Redirecting to Stripe…');credit(amt);}} className={BILL_BTN}>Pay with Stripe</button></>:<><button onClick={()=>setDlg(null)} className={BILL_BTN2}>Cancel</button><button disabled={!ok} onClick={pay} className={BILL_BTN}>{ok?'Pay '+billingMoney(amt):'Pay now'}</button></>}>
           {/* SCRUM-1230: one line instead of three; the full rules sit behind "How credit works". */}
           <div className="text-[11.5px] text-white/50 leading-relaxed"><p>Used for calls and texts, sent and received. Non-refundable. <button type="button" onClick={()=>setDlg(d=>({...d,how:!d.how}))} aria-expanded={!!dlg.how} className="text-brand-300 hover:text-brand-200 font-medium">How credit works</button></p>
-            {dlg.how&&<ul data-testid="credit-how" className="mt-2 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3.5 py-2.5 list-disc pl-7 flex flex-col gap-1"><li>Calls and texts you receive cost the same as ones you send.</li><li>When the balance is empty, calling and sending stop. Receiving continues, free.</li><li>Credit doesn’t expire while your account is open, and stays usable for 12 months after you cancel.</li></ul>}</div>
+            {dlg.how&&<ul data-testid="credit-how" className="mt-2 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3.5 py-2.5 list-disc pl-7 flex flex-col gap-1"><li>Calls and texts you receive cost the same as ones you send.</li><li>When the balance is empty, calling and sending stop, and incoming calls don’t ring. Callers go to voicemail if it is on. You still receive texts, free.</li><li>Credit doesn’t expire while your account is open, and stays usable for 12 months after you cancel.</li></ul>}</div>
           <div className="grid grid-cols-3 gap-2">{[20,50,100].map(v=>{const on=dlg.other===''&&dlg.amt===v;return(<button key={v} onClick={()=>setDlg(d=>({...d,amt:v,other:'',noCard:false}))} className={['py-2.5 rounded-xl text-[14px] font-semibold border transition-all',on?'border-brand-500/50 bg-brand-500/[0.10] text-white':'border-white/[0.10] bg-white/[0.02] text-white/70 hover:border-white/[0.2]'].join(' ')}>${v}</button>);})}</div>
           <div><label className="block text-[11px] font-medium text-white/45 mb-1.5">Other amount (USD)</label><input value={dlg.other} onChange={e=>setDlg(d=>({...d,other:e.target.value.replace(/[^0-9.]/g,''),noCard:false}))} inputMode="decimal" placeholder="e.g. 250" className={BILL_INP}/>{dlg.other!==''&&!ok&&<p className="text-[11.5px] text-red-300 mt-1">Minimum $20, whole cents.</p>}</div>
           {dlg.noCard&&<p role="status" className="text-[12px] text-white/70 rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5">There’s no card on file to charge. Add one in Manage Subscription, or pay this top-up on Stripe.</p>}
@@ -14928,7 +15109,8 @@ function SettingsPhoneNumbersPage({goTo}){
   const crm=React.useContext(CrmDataContext);
   const {confirmNode,openConfirm}=useConfirm();
   const toast=(m,t)=>{if(window.__nrturToast)window.__nrturToast(m,t||'success');};
-  const readOnly=!settingsIsAdmin();
+  const cr=useCr();const [openNum,setOpenNum]=React.useState(null); // PROPOSED: voicemail and recording settings per number
+  const readOnly=!settingsIsAdmin()||cr.view==='member';
   const nums=(crm.phoneNumbers||[]).filter(n=>!n.released);
   const [buyOpen,setBuyOpen]=React.useState(false);
   const monthly=nums.reduce((a,n)=>a+(n.monthly||0),0);
@@ -14943,7 +15125,9 @@ function SettingsPhoneNumbersPage({goTo}){
   const release=(n)=>openConfirm({title:'Release '+n.number+'?',body:'This permanently releases the number back to the carrier and stops its monthly billing. You may not be able to get it back, and any calls or texts to it will stop reaching your workspace.',confirmLabel:'Release number',danger:true,onConfirm:()=>{crm.setPhoneNumbers(a=>a.map(x=>x.id===n.id?{...x,released:true,isDefault:false}:x));toast('Released '+n.number);}});
   const CARD='rounded-2xl border border-white/[0.06] bg-white/[0.03]';
   const CAP='inline-flex items-center px-1.5 py-0.5 rounded-md text-[10.5px] font-medium text-white/60 bg-white/[0.05] ring-1 ring-white/[0.08]';
+  const vmOff=nums.filter(n=>n.caps&&n.caps.voice&&!crNum(n.id).vm);
   return(<SettingsShell active="settings-phone-numbers" goTo={goTo} subtitle="Buy and manage your workspace's phone numbers.">
+    {!readOnly&&vmOff.length>0&&<div role="status" className="rounded-2xl border border-white/[0.08] bg-white/[0.03] px-5 py-4 flex items-center gap-4 flex-wrap"><I.Voicemail size={18} className="text-brand-300 shrink-0"/><div className="flex-1 min-w-[240px]"><p className="text-[13.5px] font-semibold text-white">Voicemail is off{vmOff.length===1?' for '+vmOff[0].number:' for '+vmOff.length+' numbers'}</p><p className="text-[12.5px] text-white/55 mt-0.5">When nobody answers, the call ends and the caller can’t leave a message.</p></div><button onClick={()=>{vmOff.forEach(n=>crNumSet(n.id,{vm:true}));toast('Voicemail is on');}} className="px-3.5 py-2 rounded-xl text-[12.5px] font-semibold text-white bg-brand-500 hover:bg-brand-400 transition-colors">Turn on voicemail</button></div>}
     <div className={CARD+' overflow-hidden'}>
       <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.05]">
         <div><p className="text-[14px] font-semibold text-white">Your numbers</p><p className="text-[12px] text-white/45 mt-0.5">{nums.length>0?(nums.length+' number'+(nums.length===1?'':'s')+' · $'+monthly.toFixed(2)+'/mo · billed to your workspace'):'Numbers your workspace can text and call from.'}</p></div>
@@ -14958,8 +15142,12 @@ function SettingsPhoneNumbersPage({goTo}){
         {!readOnly&&n.caps&&n.caps.voice?<div className="relative ml-auto"><select value={n.assignedTo||''} onChange={e=>crm.setPhoneNumbers(a=>a.map(x=>x.id===n.id?{...x,assignedTo:e.target.value||null}:x))} title="Inbound calls and texts go to" className="pl-3 pr-8 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.10] text-[12px] text-white/80 outline-none appearance-none cursor-pointer" style={{colorScheme:'dark',background:'var(--s850)'}}><option value="">Everyone</option>{(typeof TEAM_MEMBERS!=='undefined'?TEAM_MEMBERS:[]).map(m=>(<option key={m.id} value={m.id}>{m.name}</option>))}</select><I.ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/35 pointer-events-none"/></div>:<span className="ml-auto"/>}
         <span className="text-[12px] text-white/45 tabular-nums">${(n.monthly||0).toFixed(2)}/mo</span>
         {!readOnly&&<button onClick={()=>release(n)} className="px-2.5 py-1 rounded-lg text-[11.5px] font-medium text-white/55 border border-white/[0.08] hover:text-red-300 hover:border-red-500/30 hover:bg-red-500/10 transition-colors">Release</button>}
+        {n.caps&&n.caps.voice&&<button onClick={()=>setOpenNum(o=>o===n.id?null:n.id)} aria-expanded={openNum===n.id} className="w-full flex items-center gap-2 text-left text-[12px] text-white/55 hover:text-white transition-colors"><I.Voicemail size={13} className="shrink-0"/><span className="flex-1">{(()=>{const s=crNum(n.id);const rec=s.recIn&&s.recOut?'Recording all calls':s.recIn?'Recording incoming calls':s.recOut?'Recording outgoing calls':'Recording off';return 'Voicemail '+(s.vm?'on':'off')+' · '+rec;})()}</span><span className="font-medium">{openNum===n.id?'Close':readOnly?'View':'Voicemail and recording'}</span><I.ChevronDown size={12} className={(openNum===n.id?'rotate-180 ':'')+'transition-transform'}/></button>}
+        {openNum===n.id&&<CrNumberPanel n={n} readOnly={readOnly} goTo={goTo}/>}
       </div>))}</div>)}
     </div>
+    {nums.some(n=>n.caps&&n.caps.voice)&&<CrKeepCard readOnly={readOnly}/>}
+    <CrToggle level={1}/><CrIncomingCall/>
     {buyOpen&&<BuyNumberModal close={()=>setBuyOpen(false)} onBuy={onBuy} refuse={capDemo==='refuse'} isOwner={_isOwner} lineCap={_lineCap}/>}
     {confirmNode}
     {!readOnly&&<PreviewStateToggle label="Phone numbers" options={[{k:'open',l:'Room on plan'},{k:'limit',l:'At limit'},{k:'refuse',l:'Buy refused (422)'}]} value={capDemo} onChange={setCapDemo}/>}
@@ -16512,7 +16700,7 @@ const NOTIF_TYPE_GROUPS=[
   {cat:'Tasks',types:[['task.mentioned','Mentioned on a task',I.Reply],['task.assigned','Task assigned to you',I.CheckSquare],['task.reminder','Task reminder',I.Clock],['task.due','Task due',I.Calendar],['task.overdue','Task overdue',I.AlertTriangle]]},
   {cat:'Leads',types:[['lead.assigned','Lead assigned to you',I.UserPlus]]},
   {cat:'Inbox & email',types:[['inbox.mailbox_disconnected','Mailbox disconnected',I.Mail]]},
-  {cat:'Calls & SMS',types:[['call.missed','Missed call',I.PhoneOff],['sms.received','SMS received',I.MessageSquare],['sms.opted_out','Contact opted out of SMS',I.Ban]]},
+  {cat:'Calls & SMS',types:[['call.missed','Missed call or voicemail',I.PhoneOff],['sms.received','SMS received',I.MessageSquare],['sms.opted_out','Contact opted out of SMS',I.Ban]]},
   {cat:'Sequences & automations',types:[['sequence.replied','Sequence reply received',I.Reply],['flow.errored','Automation errored',I.AlertTriangle],['automation.sends_paused','Automation sends paused',I.Pause],['automation.sends_resumed','Automation sends resumed',I.Play]]},
   {cat:'Team',types:[['note.mentioned','Mentioned in a note',I.Reply],['member.joined','Teammate joined',I.Users],['member.role_changed','Teammate role changed',I.UserCog]]},
   {cat:'Billing',types:[['wallet.low_balance','Wallet balance low',I.Dollar],['billing.payment_failed','Payment failed',I.CreditCard],['billing.payment_recovered','Payment recovered',I.Check]]},
@@ -16564,8 +16752,14 @@ function SettingsNotificationsPage({goTo}){
 }
 // ?? Calls Page ????????????????????????????????????????????????????????????????
 const CALLS_DATA=[
-  {id:1,contact:'Sarah Chen',company:'Meridian Agency',avatar:'SC',color:'#3475CE',direction:'in',duration:'14:32',date:'Today 2:14 PM',outcome:'Left voicemail',notes:'',rec:true},
+  // Voicemails (PROPOSED: proposals/2026-12-call-recordings-and-voicemail.md). The message itself is in CR_MEDIA by id.
+  {id:9,contact:'Priya Nair',company:'Atlas Consult',avatar:'PN',color:'#855ED7',direction:'in',duration:'0:00',date:'Today 3:02 PM',outcome:null,notes:''},
+  {id:10,contact:'',number:'+1 (555) 013-4477',company:'',avatar:'#',color:'#87837A',direction:'in',duration:'0:00',date:'Today 2:51 PM',outcome:null,notes:''},
+  {id:11,contact:'Luca Bianchi',company:'Nova Growth',avatar:'LB',color:'#25855E',direction:'in',duration:'0:00',date:'Today 9:20 AM',outcome:null,notes:''},
+  {id:1,contact:'Sarah Chen',company:'Meridian Agency',avatar:'SC',color:'#3475CE',direction:'in',duration:'14:32',date:'Today 2:14 PM',outcome:'Connected',notes:'',rec:true},
   {id:2,contact:'James Rivera',company:'Summit Digital',avatar:'JR',color:'#855ED7',direction:'out',duration:'8:07',date:'Today 10:45 AM',outcome:'Discussed contract',notes:'Ready to sign pending legal review.',rec:true},
+  {id:12,contact:'',number:'+1 (555) 018-2260',company:'',avatar:'#',color:'#87837A',direction:'out',duration:'4:47',date:'Yesterday 5:10 PM',outcome:'Connected',notes:''},
+  {id:13,contact:'',number:'+1 (555) 016-3391',company:'',avatar:'#',color:'#87837A',direction:'in',duration:'3:18',date:'Yesterday 4:55 PM',outcome:'Connected',notes:''},
   {id:3,contact:'Priya Nair',company:'Atlas Consult',avatar:'PN',color:'#855ED7',direction:'in',duration:'22:18',date:'Yesterday 4:32 PM',outcome:'Demo call',notes:'Very interested, sending proposal EOD.'},
   {id:4,contact:'Marcus Rios',company:'Kapoor & Assoc',avatar:'MR',color:'#9D6C20',direction:'out',duration:'3:45',date:'Yesterday 11:20 AM',outcome:'No answer',notes:''},
   {id:5,contact:'Emily Tran',company:'Forge & Co',avatar:'ET',color:'#148478',direction:'out',duration:'31:04',date:'May 29, 3:00 PM',outcome:'Renewal discussion',notes:'Happy customer, upgraded to Business.'},

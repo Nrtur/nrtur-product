@@ -84,6 +84,7 @@ How the limits are measured:
 | Single sign-on | no | no | no | no | yes |
 | Audit log | no | no | no | no | yes |
 | Private records (approved, not built yet) | yes | no | no | yes | yes |
+| Call recording (proposed, not built yet) | no | no | no | yes | yes |
 
 SSO and audit log are set per tier but have no product surface yet. **Private records** (`private_records`) is approved (not built yet) in [`proposals/2026-11-private-mailboxes-and-records.md`](../proposals/2026-11-private-mailboxes-and-records.md); private mailboxes are on every plan that has mailboxes and need no feature flag. **API access** will be used first by the Lead API (approved in [`proposals/2026-10-lead-api.md`](../proposals/2026-10-lead-api.md), not built yet): a per-workspace key that lets outside systems create leads.
 
@@ -124,6 +125,7 @@ Wallet rules:
 - **Refunds:** balance is never refunded to a card. A send that did not happen is reversed back into the wallet.
 - **Rate changes:** every charge records the rate card version and the unit price, so a later rate change never rewrites history.
 - **Welcome credit:** granted once per workspace on the first paid plan invoice. It is granted once per workspace: not again on a resubscribe or a later plan change. Solo grants nothing and does **not** use up the once-per-workspace credit, so a workspace that moves from Solo to Team, Pro or Business earns it on its first full paid invoice (proration invoices are skipped).
+- **Proposed, not built yet:** voicemail, recordings, transcripts and summaries are free, and incoming calls stop ringing when the balance is empty (callers go to voicemail if it is on for that number). See [`proposals/2026-12-call-recordings-and-voicemail.md`](../proposals/2026-12-call-recordings-and-voicemail.md).
 
 ## Trial
 
