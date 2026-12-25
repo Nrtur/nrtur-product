@@ -15831,17 +15831,17 @@ function FacebookLeadAdsCard({goTo,stackLevel}){
 }
 // ── AI apps (PROPOSED: proposals/2026-12-ai-apps.md) ── a person connects nrtur to their own AI app (Claude, ChatGPT, Gemini, or any app that supports MCP with OAuth) and it works as that person, with that person's rights.
 // Pages: settings-ai-apps (switch, setup, connections, recent actions), connect-ai-app (the Allow screen), plus a small card on settings-integrations.
-// Plan: the same api_access feature as the Lead API (Trial, Pro, Business). No delete, no sending, no email reading.
-// Demo: the AI apps preview toggle, or window.__nrturAiApps('on'|'off'|'none'|'readall'|'member'|'memberoff'|'team'|'readonly').
+// Plan: every plan (its own feature, ai_apps; not api_access, which is off on Solo and Team). No delete, no sending, no email reading.
+// Demo: the AI apps preview toggle, or window.__nrturAiApps('on'|'off'|'none'|'readall'|'member'|'memberoff'|'readonly').
 const AI_APPS_URL='https://mcp.nrtur.io/mcp';
 // How to connect, per app. The apps change their menus often, so check the steps again before launch.
 const AI_APPS_GUIDES=[
-  {k:'claude',l:'Claude',steps:['Copy the address above.','In Claude, open Connectors, click Add, then Add custom connector. Paste the address.','Click Connect, sign in to nrtur and press Allow.'],note:'On a Claude Team or Enterprise plan, an Owner of your Claude account adds nrtur first.'},
-  {k:'chatgpt',l:'ChatGPT',steps:['Copy the address above.','In ChatGPT on the web, open Plugins, click the plus button, then Add custom MCP server. Paste the address and choose OAuth.','Create it as a plugin, sign in to nrtur and press Allow.'],note:'Your ChatGPT plan must allow custom servers. In a company account, an admin may need to add it.'},
-  {k:'gemini',l:'Gemini',steps:['Copy the address above.','In Gemini on the web, open Connectors and click Custom. Paste the address.','Click Connect, sign in to nrtur and press Allow.'],note:'Google does not offer this for every account or country yet. If you don’t see Custom, your account can’t add it.'},
+  {k:'claude',l:'Claude',steps:['Copy the address above.','In Claude, open Connectors, click Add, then Add custom connector. Paste the address.','Click Connect, sign in to nrtur and press Allow.'],note:'Works on every Claude plan. Free allows one custom connector. On Team and Enterprise, an owner of your Claude account adds nrtur first.'},
+  {k:'chatgpt',l:'ChatGPT',steps:['Copy the address above.','In ChatGPT on the web, open Plugins, click the plus button, then Add custom MCP server. Paste the address and choose OAuth.','Create it as a plugin, sign in to nrtur and press Allow.'],note:'OpenAI offers this on ChatGPT Business, Enterprise and Edu, and an admin may need to add it first. If you don’t see Add custom MCP server, your account can’t add it.'},
+  {k:'gemini',l:'Gemini',steps:['Copy the address above.','In Gemini on the web, open Settings, then Connected Apps. Click Add a custom app and paste the address.','Click Next, sign in to nrtur and press Allow.'],note:'Google offers this only for personal accounts, 18 or older, in the US and in English. Work and school accounts can’t add it.'},
   {k:'other',l:'Other apps',steps:['Copy the address above.','In your AI app, find where to add an MCP server or a custom connector. Paste the address and choose OAuth if it asks.','Sign in to nrtur and press Allow.'],note:'The app must support remote MCP servers with OAuth sign-in. We test Claude, ChatGPT and Gemini. Other apps may work, but we can’t promise it. An owner or admin must allow “Any other app” first.'},
 ];
-const AI_APPS_VIEWS=[{k:'on',l:'On'},{k:'off',l:'Off (first visit)'},{k:'none',l:'No connections'},{k:'readall',l:'Read only for everyone'},{k:'member',l:'Member view'},{k:'memberoff',l:'Member, off'},{k:'team',l:'Solo/Team (gated)'},{k:'readonly',l:'Read-only workspace'}];
+const AI_APPS_VIEWS=[{k:'on',l:'On'},{k:'off',l:'Off (first visit)'},{k:'none',l:'No connections'},{k:'readall',l:'Read only for everyone'},{k:'member',l:'Member view'},{k:'memberoff',l:'Member, off'},{k:'readonly',l:'Read-only workspace'}];
 const AI_APPS_SEED=[
   {id:'c1',app:'Claude',host:'claude.ai',who:'Alex Morgan',code:'AM',color:'#3475CE',access:'change',on:'Dec 2, 2026',last:'12 min ago'},
   {id:'c2',app:'ChatGPT',host:'chatgpt.com',who:'Sarah Chen',code:'SC',color:'#855ED7',access:'read',on:'Dec 9, 2026',last:'yesterday'},
@@ -15860,7 +15860,7 @@ function _aiSet(p){Object.assign(_aiApps,p);_aiApps.subs.forEach(f=>f());}
 function aiAppsPick(v){_aiSet({view:v,on:!(v==='off'||v==='memberoff'),readAll:v==='readall',any:false,allowed:AI_KNOWN.slice(),conns:(v==='off'||v==='memberoff'||v==='none')?[]:AI_APPS_SEED.slice()});}
 try{window.__nrturAiApps=aiAppsPick;}catch(e){}
 function useAiApps(){const [,b]=React.useReducer(x=>x+1,0);React.useEffect(()=>{_aiApps.subs.add(b);return()=>{_aiApps.subs.delete(b);};},[]);return _aiApps;}
-function useAiAppsGate(st){const bc=React.useContext(BillingContext);const tier=st.view==='team'?'team':(bc.billingState==='trial'?'trial':((bc.sub||BILLING_SUB_SEED).tier));return{readOnly:st.view==='readonly'||capWorkspaceReadOnly(bc),gated:tier==='solo'||tier==='team',tier};}
+function useAiAppsGate(st){const bc=React.useContext(BillingContext);return{readOnly:st.view==='readonly'||capWorkspaceReadOnly(bc)};}
 const AI_CAN_READ='Leads, contacts, companies, deals, tasks, notes, calls (not recordings or voicemails) and text messages that you can see';
 const AI_CAN_CHANGE='Add notes and tasks. Create and edit leads, contacts, companies and deals';
 const AI_CANT=['Delete anything, or send emails or texts itself','Add or change an email or phone on an existing record, or change the main contact on an existing deal','Change who can see a record, or the owner of a private record','Create or edit tasks for other people','Edit a record while an automation running on it can still send an email or text','Make calls, read emails, or open settings and billing'];
@@ -15868,8 +15868,8 @@ function AiAccessChip({access}){const c=access==='change';return(<span className
 function AiPerm({ok,children}){return(<li className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-white/75"><span className={'mt-0.5 shrink-0 '+(ok?'text-emerald-300':'text-white/40')}>{ok?<I.Check size={13} stroke={2.4}/>:<I.X size={13}/>}</span><span>{children}</span></li>);}
 // Small card on Settings › Integrations. It only shows the state and opens the page.
 function AiAppsCard({goTo}){
-  const st=useAiApps();const g=useAiAppsGate(st);const n=st.conns.length;
-  const line=g.gated?'Available on the Pro plan':!st.on?'Off':(n===1?'On · 1 connection':'On · '+n+' connections');
+  const st=useAiApps();const n=st.conns.length;
+  const line=!st.on?'Off':(n===1?'On · 1 connection':'On · '+n+' connections');
   return(<div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] p-5 flex items-center gap-3 flex-wrap" data-ai-apps-card>
     <div className="w-10 h-10 rounded-xl bg-brand-500/12 ring-1 ring-brand-500/25 text-brand-300 flex items-center justify-center shrink-0"><I.Sparkles size={17}/></div>
     <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-white">AI apps</p><p className="text-[12px] text-white/50 mt-0.5">Let people use nrtur from their own AI app, such as Claude, ChatGPT or Gemini.</p></div>
@@ -15904,7 +15904,7 @@ function SettingsAiAppsPage({goTo}){
   const [guideK,setGuideK]=React.useState('claude');const guide=AI_APPS_GUIDES.find(x=>x.k===guideK);
   const isAdmin=settingsIsAdmin()&&st.view!=='member'&&st.view!=='memberoff';
   const conns=isAdmin?st.conns:st.conns.filter(c=>c.who===CURRENT_USER.name);
-  const canUse=st.on&&!g.gated&&!g.readOnly;
+  const canUse=st.on&&!g.readOnly;
   const CARD='rounded-2xl border border-white/[0.06] bg-white/[0.03] p-5';
   const turnOn=()=>openConfirm({title:'Turn on AI apps?',body:'People in this workspace can then connect their own AI app. The data they ask about goes to the company that makes that AI app. Each person sees only what they can already see in nrtur.',confirmLabel:'Turn on',onConfirm:()=>{_aiSet({on:true});custToast('AI apps are on');}});
   const turnOff=()=>openConfirm({title:'Turn off AI apps?',body:'Every connection in this workspace stops working right away. Nothing in nrtur is deleted. If you turn it on again, the same connections work again.',confirmLabel:'Turn off',danger:true,onConfirm:()=>{_aiSet({on:false});custToast('AI apps are off');}});
@@ -15915,9 +15915,8 @@ function SettingsAiAppsPage({goTo}){
   const step=(n,t)=>(<li className="flex items-start gap-3 text-[12.5px] text-white/75 leading-relaxed"><span className="w-5 h-5 rounded-full bg-white/[0.06] ring-1 ring-white/[0.10] text-[11px] font-semibold text-white/70 flex items-center justify-center shrink-0">{n}</span><span>{t}</span></li>);
   return(
     <SettingsShell active="settings-ai-apps" goTo={goTo} subtitle="Use nrtur from Claude, ChatGPT, Gemini and other AI apps.">
-      {g.gated&&<CapGateBox reason={'AI apps aren’t included in the '+(g.tier==='solo'?'Solo':'Team')+' plan. They’re available on the Pro plan.'} remedy="See plans" goTo={goTo}/>}
-      {g.readOnly&&!g.gated&&<CapGateBox reason="This workspace is read-only. AI apps that are already connected can read, but not change anything. New connections need a plan." remedy="See plans" goTo={goTo}/>}
-      {!g.gated&&<div className={CARD}>
+      {g.readOnly&&<CapGateBox reason="This workspace is read-only. AI apps that are already connected can read, but not change anything. New connections need a plan." remedy="See plans" goTo={goTo}/>}
+      <div className={CARD}>
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-brand-500/12 ring-1 ring-brand-500/25 text-brand-300 flex items-center justify-center shrink-0"><I.Sparkles size={17}/></div>
           <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-white">Allow AI apps in this workspace</p><p className="text-[12px] text-white/50 mt-0.5">Each person signs in with their own nrtur login. The AI can only see and do what that person can.</p></div>
@@ -15939,7 +15938,7 @@ function SettingsAiAppsPage({goTo}){
           <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can</p><ul className="flex flex-col gap-2"><AiPerm ok>{'Read '+AI_CAN_READ.charAt(0).toLowerCase()+AI_CAN_READ.slice(1)}</AiPerm><AiPerm ok>{AI_CAN_CHANGE}</AiPerm></ul></div>
           <div><p className="text-[12px] font-medium text-white/60 mb-2">The AI can’t</p><ul className="flex flex-col gap-2">{AI_CANT.map(t=>(<AiPerm key={t}>{t}</AiPerm>))}</ul></div>
         </div>
-      </div>}
+      </div>
       {canUse&&<div className={CARD} data-ai-apps-setup>
         <p className="text-[14px] font-semibold text-white">Connect your AI app</p>
         <p className="text-[12px] text-white/50 mt-0.5 mb-4">The address is the same for every app. You need your own account with the AI app.</p>
@@ -15955,9 +15954,9 @@ function SettingsAiAppsPage({goTo}){
           <button onClick={()=>goTo('connect-ai-app')} className="text-[12px] font-medium text-brand-300 hover:text-brand-200 shrink-0">See the Allow screen (prototype only)</button>
         </div>
       </div>}
-      {(conns.length>0||(st.on&&!g.gated))&&<div className={CARD} data-ai-apps-connections>
+      {(conns.length>0||st.on)&&<div className={CARD} data-ai-apps-connections>
         <p className="text-[14px] font-semibold text-white">{isAdmin?'Connections':'Your connections'}</p>
-        <p className="text-[12px] text-white/50 mt-0.5 mb-3">{!st.on||g.gated?'These connections don’t work right now. You can still remove them.':'A connection ends by itself after 90 days without use.'}</p>
+        <p className="text-[12px] text-white/50 mt-0.5 mb-3">{!st.on?'These connections don’t work right now. You can still remove them.':'A connection ends by itself after 90 days without use.'}</p>
         {conns.length?<div className="rounded-xl bg-white/[0.03] border border-white/[0.06]">
           {conns.map((c,i)=>(<div key={c.id} className={['flex items-center gap-x-3 gap-y-2 px-3 py-2.5 flex-wrap',i<conns.length-1?'border-b border-white/[0.04]':''].join(' ')}>
             <span className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold text-white shrink-0" style={{background:c.color}}>{c.code}</span>
@@ -15967,14 +15966,14 @@ function SettingsAiAppsPage({goTo}){
           </div>))}
         </div>:<p className="text-[12px] text-white/55 px-3 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">{isAdmin?'Nobody has connected an AI app yet.':'You haven’t connected an AI app yet.'}</p>}
       </div>}
-      {isAdmin&&!g.gated&&st.conns.length>0&&<AiAppsLog goTo={goTo}/>}
+      {isAdmin&&st.conns.length>0&&<AiAppsLog goTo={goTo}/>}
       {confirmNode}
       <PreviewStateToggle label="AI apps" options={AI_APPS_VIEWS} value={st.view} onChange={aiAppsPick}/>
     </SettingsShell>
   );
 }
 // The Allow screen (page id connect-ai-app). The AI app opens it in the browser; a signed-out person signs in first, then lands here.
-const AI_ALLOW_STATES=[['ok','Claude'],['chatgpt','ChatGPT'],['gemini','Gemini'],['readall','Read only for everyone'],['unknown','Unknown app (any other app allowed)'],['naadmin','Unknown app, owner or admin'],['namember','Unknown app, member'],['knadmin','Claude turned off, owner or admin'],['knmember','Claude turned off, member'],['twows','Two workspaces'],['offadmin','Off, owner or admin'],['offmember','Off, member'],['plan','Plan without AI apps'],['readonly','Read-only workspace'],['bad','Broken link']];
+const AI_ALLOW_STATES=[['ok','Claude'],['chatgpt','ChatGPT'],['gemini','Gemini'],['readall','Read only for everyone'],['unknown','Unknown app (any other app allowed)'],['naadmin','Unknown app, owner or admin'],['namember','Unknown app, member'],['knadmin','Claude turned off, owner or admin'],['knmember','Claude turned off, member'],['twows','Two workspaces'],['offadmin','Off, owner or admin'],['offmember','Off, member'],['readonly','Read-only workspace'],['bad','Broken link']];
 function ConnectAiAppPage({goTo,nav}){
   const [state,setState]=React.useState((nav&&nav.state)||'ok');
   const [access,setAccess]=React.useState('read');
@@ -16004,7 +16003,6 @@ function ConnectAiAppPage({goTo,nav}){
   if(state==='knadmin')return msg(I.Lock,GRY,'Claude is turned off in Bloom Co','An owner or admin turned off Claude for this workspace. To use it, allow Claude in Settings › AI apps, then connect again.','Open AI apps settings');
   if(state==='knmember')return msg(I.Lock,GRY,'Claude is turned off in Bloom Co','Ask an owner or admin of Bloom Co to allow it. Then connect again.','Open nrtur',()=>goTo('dashboard'));
   if(state==='namember')return msg(I.Lock,GRY,'Sales Helper isn’t allowed in Bloom Co','Ask an owner or admin of Bloom Co. If you didn’t start this yourself, close this page.','Open nrtur',()=>goTo('dashboard'));
-  if(state==='plan')return msg(I.CreditCard,AMB,'Your plan doesn’t include AI apps','They’re available on the Pro and Business plans.'+(effCanManageBilling()?'':' Ask your workspace owner.'),effCanManageBilling()?'See plans':'Open nrtur',()=>goTo(effCanManageBilling()?'settings-billing':'dashboard'));
   if(state==='readonly')return msg(I.CreditCard,AMB,'This workspace is read-only',effCanManageBilling()?'Choose a plan to connect an AI app.':'Your workspace owner needs to choose a plan before you can connect an AI app.',effCanManageBilling()?'See plans':'Open nrtur',()=>goTo(effCanManageBilling()?'settings-billing':'dashboard'));
   const opt=(k,t,d)=>{const on=eff===k;const dis=forced&&k==='change';return(<button type="button" role="radio" aria-checked={on} disabled={dis} onClick={()=>setAccess(k)} className={['w-full text-left flex items-start gap-3 px-3.5 py-3 rounded-xl border transition-all disabled:opacity-45 disabled:cursor-not-allowed',on?'bg-brand-500/10 border-brand-500/40':'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.05]'].join(' ')}>
     <span className={'mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 '+(on?'border-brand-400':'border-current text-white/45')}>{on&&<span className="w-1.5 h-1.5 rounded-full bg-brand-400"/>}</span>

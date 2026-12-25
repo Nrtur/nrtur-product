@@ -23,7 +23,7 @@ Screens are selected by a page id in `function App()` (`page==='…'`). Refer to
 | Engage | `engage` `automation-builder` `sms-sequence-builder` `email-sequence-builder` |
 | Settings | `profile` `settings-notifications` `settings-general` `settings-team` `settings-compliance` `settings-tasks` `settings-properties` `settings-tags` `settings-statuses` `settings-duplicates` `settings-integrations` `settings-ai-apps` `settings-phone-numbers` `settings-billing` |
 
-In the browser console, `window.__nrturGoTo('<page id>')` jumps to a page. `window.__nrturBillingState(...)` switches the billing page between its states (trial, active, read-only and so on). `window.__nrturTemplates('empty')` empties the template library (`'seed'` restores it). `window.__nrturPrivacy('admin' | 'member-own' | 'member-other' | 'plan-without')` switches the private mailboxes and records preview (proposed). `window.__nrturAiApps('on' | 'off' | 'none' | 'readall' | 'member' | 'memberoff' | 'team' | 'readonly')` switches the AI apps preview (proposed).
+In the browser console, `window.__nrturGoTo('<page id>')` jumps to a page. `window.__nrturBillingState(...)` switches the billing page between its states (trial, active, read-only and so on). `window.__nrturTemplates('empty')` empties the template library (`'seed'` restores it). `window.__nrturPrivacy('admin' | 'member-own' | 'member-other' | 'plan-without')` switches the private mailboxes and records preview (proposed). `window.__nrturAiApps('on' | 'off' | 'none' | 'readall' | 'member' | 'memberoff' | 'readonly')` switches the AI apps preview (proposed).
 
 ## Screens from proposals (not built yet)
 
