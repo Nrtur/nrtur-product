@@ -138,7 +138,7 @@ Two releases, one design.
   - **Why not compare the phone number with the leads:** numbers get edited, shared and deleted, and one missed match would open a private call to the team. Locking only the matching calls would also show everyone that a private lead with that number exists.
   - Everyone else still sees the call in the call log, with "This recording is locked. Ask an owner or admin if you need it." The text is the same on every locked recording, so it never shows that a private lead exists.
   - **Saving the number as a contact later opens nothing**, shared or private, whoever saves it. Otherwise any member could open the recording by adding the number.
-  - **One extra person after a lead is converted (waiting for the owner's confirmation, see "Open questions").** Example: Sara's private lead calls the shared line and Tom answers. Later Sara converts the lead. Then Tom, Sara, owners and admins can play the recording.
+  - **One extra person after a lead is converted (owner's decision, 2026-12-25).** Example: Sara's private lead calls the shared line and Tom answers. Later Sara converts the lead. Then Tom, Sara, owners and admins can play the recording.
     - **Who:** when the call is made, nrtur saves which private lead has exactly this number, and who owns it. Only that lead's owner can get the extra access.
     - **When:** when that same lead is converted, the conversion creates a new private contact, and the call joins it. Before that, Sara needs the people on the call, an owner or an admin.
     - **No clear match, no extra access.** If no lead has the number, if more than one lead has it, if the lead is shared, or if the check fails, the recording stays locked to the people on the call, owners and admins. A missed match can only lock a recording, never open one.
@@ -315,12 +315,10 @@ The owner approved the recording rules as CEO and for legal on 2026-12-24, and d
 
 ## Open questions
 
-**One is waiting for the owner:** who gets extra access when a private lead is converted.
-- **What the owner answered (2026-12-25):** for the Sara and Tom example, "Callers, owner, admins".
-- **What is written here is narrower.** "Owner" means the person who owned the private lead when the call was made, or someone they or an admin gave it to. It does not mean anyone who owns a contact with that number. Otherwise any member could save the number as their own private contact and play a teammate's recording.
-- **To confirm:** is the narrower rule right?
-
-**Decided by the owner on 2026-12-25** (see "Contacts and leads"): the whole team can hear a voicemail from a private lead's number. Only the people on the call, owners and admins can play a recorded call with a private lead, and this locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
+None are left. **Decided by the owner on 2026-12-25** (see "Contacts and leads"):
+- The whole team can hear a voicemail from a private lead's number.
+- Only the people on the call, owners and admins can play a recorded call with a private lead. This locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
+- After a private lead is converted, the lead's owner can play the old recording too. Anyone else who saves the number gets nothing.
 
 These smaller choices are new. Merging accepts them as written:
 
