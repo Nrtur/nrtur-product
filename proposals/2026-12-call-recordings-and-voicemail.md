@@ -341,7 +341,11 @@ Later: SCRUM-1473, better transcript accuracy.
 
 ## Open questions
 
-None are left. **Decided by the owner on 2026-12-25** (see "Contacts and leads"):
+**Still to decide, before these tickets are built.** The answers will be written into this proposal. Until then, the rules above stay as they are.
+- **SCRUM-1459:** an unknown caller leaves a voicemail, and a member saves the number and then deletes that contact. The rule above deletes the voicemail after 30 days. Should it stay unless an owner or admin deletes the contact?
+- **SCRUM-1469:** how phone numbers are compared, whether archived and converted leads count as a second match, and what the old owner sees after an automation gives the contact to someone else.
+
+**Decided by the owner on 2026-12-25** (see "Contacts and leads"):
 - The whole team can hear a voicemail from a private lead's number.
 - Only the people on the call, owners and admins can play a recorded call with a private lead. This locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
 - After a private lead is converted, the lead's owner can play the old recording too. Anyone else who saves the number gets nothing.
