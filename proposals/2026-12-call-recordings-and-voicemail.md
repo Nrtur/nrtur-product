@@ -124,6 +124,7 @@ Two releases, one design.
   - **Recorded calls that had no contact when they were made are different.** Any member can save a number as a contact and then delete that contact, so for these calls:
     - deleting a contact gives nobody new access. The same people can play the recording as just before (see "Contacts and leads");
     - the 30-day deletion starts only if the person who deletes the contact can play the recording. Otherwise the recording stays until its normal time limit, and an owner or admin can delete it. Without this rule, a member who can't play a recording could still destroy it.
+  - **Voicemails from an unknown caller (owner's decision, 2026-12-25).** If the caller had no contact when they left the voicemail, the 30-day deletion starts only if an owner or admin deletes the contact. If a member deletes it, the voicemail stays until its normal time limit, and an owner or admin can delete it. Who can play it follows the rules above. Without this rule, a member could remove a customer's message by saving the number and deleting the contact.
 - **Plan cancelled** (the workspace is read-only): the chosen time keeps running. "Forever" becomes **1 year after cancelling**.
 - **Account closed, or the customer asks us to delete it:** everything is deleted within 30 days, as the privacy policy already says.
 - **Deleted means deleted**, with no restore. Encrypted backups can hold a copy for up to 90 days, as the privacy policy says.
@@ -153,7 +154,7 @@ Two releases, one design.
   - **What it does not cover:** if the private lead's number already belongs to a shared contact, the call belongs to that contact, and the team can play it. This is also true for **new** calls after a teammate saves the number: as a shared contact, the team can play them; as a private contact, that teammate can. In the same way, someone who already has the only lead with this number, and keeps it private, counts as the lead's owner for new calls. Old recordings stay locked in all these cases.
   - **To build:** today an answered incoming call does not save who picked up. nrtur must save it, in its own field, so that the rules for who can edit a call don't change. If we don't know who picked up, only owners and admins can play the recording.
 - **Facts to save, because they can't be worked out later.** Linking a call to a contact overwrites the call's contact, so nrtur saves these with the recording, and linking never changes them:
-  - when the call is made: that it had **no contact**. If the lookup fails, we save "no contact", so a fault locks a recording and never opens one;
+  - when the call is made or the voicemail is left: that it had **no contact**. If the lookup fails, we save "no contact", so a fault locks a recording and never opens one;
   - when the call is made: **which private lead** had exactly this number, if only one lead had it, and who owned it;
   - when the call is answered or placed: **which nrtur user** was on it;
   - when a private contact is deleted: **which contact** each of its calls belonged to, that it was private, and who owned it.
@@ -265,7 +266,7 @@ This is our own reading, not legal advice. OpenAI would be **nrtur's own** provi
 
 | Data | How long |
 |---|---|
-| Call recordings, voicemails, transcripts and summaries | The time your workspace chooses: 30 days, 90 days, 1 year (default) or until you delete them. 30 days after you delete the contact, unless the person who deletes it is not allowed to play the recording. If you cancel, no longer than 1 year after that |
+| Call recordings, voicemails, transcripts and summaries | The time your workspace chooses: 30 days, 90 days, 1 year (default) or until you delete them. 30 days after you delete the contact, unless the person who deletes it is not allowed to play the recording, or is a member and the voicemail came from a caller who was not a contact yet. Those stay for the time your workspace chooses, or until an owner or admin deletes them. If you cancel, no longer than 1 year after that |
 | Record of who played, downloaded or deleted a recording | 12 months. It holds who, when and which call, not what was said |
 
 **People on the calls** are our customers' contacts, not our customers. The customer decides to record and must tell them; the message helps with that. The Terms must say this.
@@ -294,7 +295,7 @@ Each of these blocks the release.
    - **Nothing rings twice.** Before and after the switch, an updated phone and an updated web tab ring once for each call, and a user with an old phone and an updated web tab gets the call on both before the switch.
    - **A shared number with 10 members** still rings all 10, before and after the switch.
    - **Signing out** stops both addresses on that phone.
-5. **Private contacts:** a test deletes a private contact with a recording and lets a teammate add the same number. The teammate must not be able to play, read or find the recording. A second test then removes the private contact's owner from the workspace within the 30 days: the team still can't play it, and owners and admins still can.
+5. **Private contacts:** a test deletes a private contact with a recording and lets a teammate add the same number. The teammate must not be able to play, read or find the recording. A second test then removes the private contact's owner from the workspace within the 30 days: the team still can't play it, and owners and admins still can. A third test: an unknown caller leaves a voicemail, and a member saves the number and deletes the contact. The voicemail is not deleted after 30 days. When an admin deletes the contact, it is.
 6. **Calls with no contact:** a rep makes a recorded call to their private lead, and takes one from an unknown number. The rep, owners and admins can play both. Another member can't play, read, find or retry them.
    - **Someone else saves the number:** a member who was not on the call saves it as a shared contact, and in a second test as a private contact. They can't play the recording. They still can't after they make the shared contact private, or delete the contact, and the recording is not deleted after 30 days.
    - **A copied lead:** after the call, that member creates their own private lead with the number and converts it. They can't play the recording. In a second test, two members each have a lead with the number before the call. Neither gets extra access.
@@ -341,14 +342,14 @@ Later: SCRUM-1473, better transcript accuracy.
 
 ## Open questions
 
-**Still to decide, before these tickets are built.** The answers will be written into this proposal. Until then, the rules above stay as they are.
-- **SCRUM-1459:** an unknown caller leaves a voicemail, and a member saves the number and then deletes that contact. The rule above deletes the voicemail after 30 days. Should it stay unless an owner or admin deletes the contact?
+**Still to decide, before this ticket is built.** The answers will be written into this proposal. Until then, the rules above stay as they are.
 - **SCRUM-1469:** how phone numbers are compared, whether archived and converted leads count as a second match, and what the old owner sees after an automation gives the contact to someone else.
 
 **Decided by the owner on 2026-12-25** (see "Contacts and leads"):
 - The whole team can hear a voicemail from a private lead's number.
 - Only the people on the call, owners and admins can play a recorded call with a private lead. This locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
 - After a private lead is converted, the lead's owner can play the old recording too. Anyone else who saves the number gets nothing.
+- A voicemail from an unknown caller stays when a member deletes the contact. Only an owner or admin deleting the contact starts the 30 days.
 
 These smaller choices were accepted when this proposal was merged (2026-12-25):
 
