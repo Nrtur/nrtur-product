@@ -188,13 +188,17 @@ Two releases, one design.
 
 ### AI provider
 
-- **Transcripts:** OpenAI `gpt-transcribe`. The two sides of a call are recorded and transcribed separately, so we know who spoke.
-- **Summaries:** a small OpenAI text model, chosen in the build after we compare a few on test calls.
-- **Cost at list prices (December 2026):** about $0.012 for each recorded minute (carrier recording $0.0025, plus transcription $0.0045 for each side), and less than $0.01 for each summary. nrtur pays this. The daily cost check must include it.
+- **Google Gemini, on Google Cloud, for both transcripts and summaries.** We use the paid service in Google Cloud's US region. Never the free tier: Google uses that data to improve its products, and people may read it.
+- **Transcripts:** `gemini-transcribe-1`. The two sides of a call are recorded separately and sent as two separate files, so we know who spoke. Google says it can mix a stereo file into one channel. The model returns a time for each word, and we use the times to put the two sides in order.
+- **Summaries:** `gemini-3.5-flash-lite`. We check it on test calls in the build, and can move to another Gemini model if the summaries are not good enough.
+- **Why not OpenAI:** `gpt-transcribe` was the first choice. It costs more and returns no word times. On one test call, the quality of the two was about the same. One call is not proof, so SCRUM-1457 tests more calls first.
+- **Google must not store our requests.** By default its Interactions API keeps each request for 7 days, so we always send `store=false`. Google recommends its background mode, which relies on that storing, for audio longer than 15 minutes. So we send longer calls in pieces of 15 minutes or less.
+- **To check in the build:** the model is new (December 2026), and speech models can invent words in silence. Each side of a call is silent for much of the time.
+- **Cost at list prices (December 2026):** about $0.008 for each recorded minute (carrier recording $0.0025, plus about $0.0055 to transcribe both sides, measured on one test call; Google Cloud lists the same price), and less than $0.01 for each summary. nrtur pays this. The daily cost check must include it.
 - **Carrier minutes that nrtur also pays:** the caller is connected during the message, ringing, greeting and voicemail, and we don't charge for that time. At list prices this is about $0.01 a minute on a local number and about $0.02 on a toll-free one. A typical one-minute voicemail is billed to us as two minutes, so it costs about **$0.02 to $0.03 on a local number** and about **$0.05 on a toll-free number** in total. This includes workspaces with an empty balance, where every call can go to voicemail.
 - **Robocalls:** version 1 has no fixed limit, because a limit could lose real messages. The daily cost check alerts us when one number takes more than **100 voicemails in a day**, so we can look and contact the customer.
 - We don't identify people by their voice.
-- What OpenAI sees and keeps is in "Privacy" below.
+- What Google sees and keeps is in "Privacy" below.
 
 ## Permissions
 
@@ -246,7 +250,7 @@ Two releases, one design.
 
 ## Privacy
 
-This is our own reading, not legal advice. OpenAI would be **nrtur's own** provider here, so the [privacy policy](https://nrtur.io/privacy/) must change **before** any audio is sent. Today it says that nrtur "does not currently include any AI features".
+This is our own reading, not legal advice. Google would be **nrtur's own** provider here, so the [privacy policy](https://nrtur.io/privacy/) must change **before** any audio is sent. Today it says that nrtur "does not currently include any AI features".
 
 **Notice.** The policy promises an email and at least **30 days' notice** for changes that meaningfully expand how we use data. This is one. The 30 days must end before the first customer can turn on voicemail or recording.
 
@@ -255,11 +259,11 @@ This is our own reading, not legal advice. OpenAI would be **nrtur's own** provi
 *Section 4, "What we do not do with it".* Replace the AI sentence. It matches [Nrtur/nrtur-product#22](https://github.com/Nrtur/nrtur-product/pull/22) and is true whichever ships first. The extra line there, "See 'AI apps you connect' below", comes with #22:
 > We do not use your CRM data to train AI models. Any AI company that works for nrtur is named in the provider table below, with what it does and what it can see. If you connect your own AI app, we share data with it only at your request.
 
-*Provider table.* Add OpenAI, and change what Twilio can see:
+*Provider table.* Add Google Cloud (Gemini), and change what Twilio can see:
 
 | Provider | What it does for us | What it can see | Where |
 |---|---|---|---|
-| OpenAI | Writes the transcripts and summaries of voicemails and recorded calls, if your workspace turns them on | The audio and the transcript. It does not use them to train AI models. It can keep the transcript text used for a summary for up to 30 days, to check for abuse | United States |
+| Google Cloud (Gemini) | Writes the transcripts and summaries of voicemails and recorded calls, if your workspace turns them on | The audio and the transcript. It does not use them to train AI models. If its automatic checks find a possible misuse, it can keep what we sent for up to 90 days, and a person at Google may read it | United States |
 | Twilio | Delivers SMS and voice calls, and records voicemails and calls if your workspace turns this on | Sender and recipient phone numbers, message content, call metadata, and the audio until we have saved our copy | United States / global carriers |
 
 *Retention table.* Add:
@@ -271,7 +275,7 @@ This is our own reading, not legal advice. OpenAI would be **nrtur's own** provi
 
 **People on the calls** are our customers' contacts, not our customers. The customer decides to record and must tell them; the message helps with that. The Terms must say this.
 
-**Before the text goes live:** sign OpenAI's data processing agreement, and check its storage terms and location again.
+**Before the text goes live:** accept Google Cloud's data processing terms, and check again what Google keeps, for how long and where. If Google already has a row in the policy for something else, keep the two apart.
 
 ## Out of scope
 
@@ -327,8 +331,8 @@ Jira label `call-recordings`. Sizes are rough. Tickets 1 to 11 are release 1 (vo
 | 6 | SCRUM-1321 | Voicemail in the Inbox, on the contact and in Settings | FE | Large | 1, 2, 3, 4 |
 | 7 | SCRUM-1461 | Empty balance notices and text | FE | Small | 5. Release both together |
 | 8 | SCRUM-1462 | Play voicemails in the app | Mobile | Medium | 1, 3 |
-| 9 | SCRUM-1463 | Privacy text, Terms and the 30-day email | Website | Small | 10 (OpenAI agreement) before sending |
-| 10 | SCRUM-1464 | Audio storage, OpenAI account and cost alerts | Ops | Small | none |
+| 9 | SCRUM-1463 | Privacy text, Terms and the 30-day email | Website | Small | 10 (Google Cloud terms) before sending |
+| 10 | SCRUM-1464 | Audio storage, Google Cloud account and cost alerts | Ops | Small | none |
 | 11 | SCRUM-1465 | Full voicemail test and release 1 | QA | Medium | 1 to 10 |
 | 12 | SCRUM-1466 | Prove the risky parts of recording with test calls | BE | Small to medium | none |
 | 13 | SCRUM-1467 | New calling address, so old apps never take a recorded call | BE | Medium | 12 |
@@ -350,6 +354,7 @@ Later: SCRUM-1473, better transcript accuracy.
 - Only the people on the call, owners and admins can play a recorded call with a private lead. This locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
 - After a private lead is converted, the lead's owner can play the old recording too. Anyone else who saves the number gets nothing.
 - A voicemail from an unknown caller stays when a member deletes the contact. Only an owner or admin deleting the contact starts the 30 days.
+- Google Gemini writes the transcripts and summaries, not OpenAI (see "AI provider").
 
 These smaller choices were accepted when this proposal was merged (2026-12-25):
 
