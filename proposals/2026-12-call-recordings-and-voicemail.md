@@ -1,10 +1,10 @@
 ---
 title: Call recordings and voicemail, with transcripts and summaries
-status: proposed        # proposed | approved | in-progress | built | dropped
+status: approved        # proposed | approved | in-progress | built | dropped
 owner: Qamar Ul Islam
 area: docs/areas/phone-and-sms-setup.md, docs/areas/inbox.md, docs/areas/contacts.md, docs/areas/notifications.md, docs/areas/billing.md, docs/permissions.md, pricing/pricing.md
 screens: [settings-phone-numbers, inbox, contact-detail, settings-notifications, settings-billing]
-tickets: [SCRUM-1435 (planning); SCRUM-1320 and SCRUM-1321 will be rewritten; build tickets come after approval]
+tickets: [SCRUM-1435 (planning), SCRUM-1320 (BE 1), SCRUM-1457 (BE 2), SCRUM-1458 (BE 3), SCRUM-1459 (BE 4), SCRUM-1460 (BE 5), SCRUM-1321 (FE 6), SCRUM-1461 (FE 7), SCRUM-1462 (Mobile 8), SCRUM-1463 (Website 9), SCRUM-1464 (Ops 10), SCRUM-1465 (QA 11), SCRUM-1466 (BE 12), SCRUM-1467 (BE 13), SCRUM-1468 (BE 14), SCRUM-1469 (BE 15), SCRUM-1470 (FE 16), SCRUM-1471 (Mobile 17), SCRUM-1472 (QA 18), SCRUM-1473 (later: transcript accuracy)]
 created: 2026-12-24
 ---
 
@@ -280,7 +280,7 @@ This is our own reading, not legal advice. OpenAI would be **nrtur's own** provi
 - Marking a voicemail as new again, or as listened without playing it.
 - Hiding card numbers, share links, email alerts and talk-time reports.
 - Linking calls to leads, and players on the lead page.
-- Better transcript accuracy. A later ticket will compare other tools and settings.
+- Better transcript accuracy. SCRUM-1473 will compare other tools and settings later.
 
 ## Checks before release
 
@@ -313,14 +313,44 @@ The owner approved the recording rules as CEO and for legal on 2026-12-24, and d
 
 **Accepted risk:** no outside lawyer has checked the message or the rules. Recording laws differ by US state, courts are looking at AI companies that process calls, and we have not researched Canada, which nrtur can call.
 
+## Tickets
+Jira label `call-recordings`. Sizes are rough. Tickets 1 to 11 are release 1 (voicemail), 12 to 18 are release 2 (recordings).
+
+| # | Jira | Ticket | Team | Size | Needs |
+|---|---|---|---|---|---|
+| 1 | SCRUM-1320 | Voicemail: take the message, store it, play it | BE | Large | none |
+| 2 | SCRUM-1457 | Transcripts and AI summaries | BE | Medium | 1, 10 |
+| 3 | SCRUM-1458 | One notification for a missed call or a new voicemail | BE | Small | 1 |
+| 4 | SCRUM-1459 | How long audio is kept, and deleting it | BE | Medium | 1 |
+| 5 | SCRUM-1460 | Incoming calls don't ring when the balance is empty | BE | Medium | 1 |
+| 6 | SCRUM-1321 | Voicemail in the Inbox, on the contact and in Settings | FE | Large | 1, 2, 3, 4 |
+| 7 | SCRUM-1461 | Empty balance notices and text | FE | Small | 5. Release both together |
+| 8 | SCRUM-1462 | Play voicemails in the app | Mobile | Medium | 1, 3 |
+| 9 | SCRUM-1463 | Privacy text, Terms and the 30-day email | Website | Small | 10 (OpenAI agreement) before sending |
+| 10 | SCRUM-1464 | Audio storage, OpenAI account and cost alerts | Ops | Small | none |
+| 11 | SCRUM-1465 | Full voicemail test and release 1 | QA | Medium | 1 to 10 |
+| 12 | SCRUM-1466 | Prove the risky parts of recording with test calls | BE | Small to medium | none |
+| 13 | SCRUM-1467 | New calling address, so old apps never take a recorded call | BE | Medium | 12 |
+| 14 | SCRUM-1468 | Record calls, play the message, stop recording | BE | Large | 1, 2, 4, 12 |
+| 15 | SCRUM-1469 | Who can play a recorded call (locked recordings) | BE | Large | 4, 14. Must be done before recording is turned on for anyone |
+| 16 | SCRUM-1470 | Call recordings on the web | FE | Large | 6, 12, 13, 14, 15 |
+| 17 | SCRUM-1471 | Recording sign, Stop recording and the new calling address | Mobile | Medium | 12, 13, 14 |
+| 18 | SCRUM-1472 | Full recording test and release day | QA | Large | 9, 11 to 17 |
+
+Later: SCRUM-1473, better transcript accuracy.
+
 ## Open questions
 
-None are left. **Decided by the owner on 2026-12-25** (see "Contacts and leads"):
+**Still to decide, before these tickets are built.** The answers will be written into this proposal. Until then, the rules above stay as they are.
+- **SCRUM-1459:** an unknown caller leaves a voicemail, and a member saves the number and then deletes that contact. The rule above deletes the voicemail after 30 days. Should it stay unless an owner or admin deletes the contact?
+- **SCRUM-1469:** how phone numbers are compared, whether archived and converted leads count as a second match, and what the old owner sees after an automation gives the contact to someone else.
+
+**Decided by the owner on 2026-12-25** (see "Contacts and leads"):
 - The whole team can hear a voicemail from a private lead's number.
 - Only the people on the call, owners and admins can play a recorded call with a private lead. This locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
 - After a private lead is converted, the lead's owner can play the old recording too. Anyone else who saves the number gets nothing.
 
-These smaller choices are new. Merging accepts them as written:
+These smaller choices were accepted when this proposal was merged (2026-12-25):
 
 1. The message: "This call is recorded and transcribed by an AI service."
 2. The confirm when recording is turned on, which tells customers that they are responsible for recording laws.
