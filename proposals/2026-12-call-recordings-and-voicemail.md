@@ -119,7 +119,8 @@ Two releases, one design.
 - **Contact deleted:** the audio, transcripts and summaries of its calls are deleted **30 days later**. The calls stay in the call log. There is no restore for contacts today; the 30 days are time to notice a mistake and download the audio.
   - **A merge is not a delete.** The calls move to the contact that stays, with their recordings.
   - If a call is linked to a live contact again within the 30 days (for example, someone creates a contact with the same number), its recording is kept and follows the normal time limit. The job checks this again just before it deletes.
-  - **Not for a private contact.** If the deleted contact was private, its audio, transcripts and summaries never move to another contact, whoever creates it. Until they are deleted after the 30 days, only the people who could see the private contact can play them. Everyone else sees no player on those calls. Without this rule, a teammate who adds the same number as a shared contact would open the recordings to the whole team.
+  - **Not for a private contact.** If the deleted contact was private, its audio, transcripts and summaries never move to another contact, whoever creates it. Until they are deleted after the 30 days, only the contact's owner at the moment of deletion, and the workspace's owners and admins, can play them. For a recorded call that had no contact when it was made, the people on the call can too. Everyone else sees no player on those calls. Without this rule, a teammate who adds the same number as a shared contact would open the recordings to the whole team.
+  - **This access is fixed when the contact is deleted.** nrtur saves then that the contact was private and who owned it, and never looks at the contact's later state. Today, removing a member clears the owner on their contacts, deleted ones included, and a private contact with no owner becomes shared. So if the owner leaves the workspace within the 30 days, the owner loses access, and nobody new gets it.
 - **Plan cancelled** (the workspace is read-only): the chosen time keeps running. "Forever" becomes **1 year after cancelling**.
 - **Account closed, or the customer asks us to delete it:** everything is deleted within 30 days, as the privacy policy already says.
 - **Deleted means deleted**, with no restore. Encrypted backups can hold a copy for up to 90 days, as the privacy policy says.
@@ -133,9 +134,19 @@ Two releases, one design.
   - **How it works:** nrtur can't reliably tell which calls are with a private lead. So the rule covers **every recorded call that has no contact when it is made**. That includes calls with shared leads and unknown numbers.
   - **Why not compare the phone number with the leads:** numbers get edited, shared and deleted, and one missed match would open a private call to the team. Locking only the matching calls would also show everyone that a private lead with that number exists.
   - Everyone else still sees the call in the call log, with "Only the people on this call, owners and admins can play this recording."
-  - **It stays this way if the number is saved as a contact later.** Otherwise a teammate could open the recording by adding the number. New calls after that follow the contact's rules.
+  - **If the number is saved as a shared contact later, nothing changes.** Otherwise a teammate could open the recording by adding the number.
+  - **If the call later joins a private contact, the contact's owner can play it too (owner's decision, 2026-12-25).** This happens when a private lead is converted, or when someone saves the number as a private contact. Then **the people on the call, the contact's owner, and the workspace's owners and admins** can play it. Example: Sara's private lead calls the shared line and Tom answers. Later Sara converts the lead. Tom, Sara, owners and admins can play the recording.
+    - Someone who was on the call but can't see the private contact still sees their own call in the call log, with the phone number only. They don't see the contact's name or page.
+    - If the contact's owner changes, the new owner can play it and the old one can't, unless they were on the call.
+    - If the contact is made shared later, its owner can still play it, and it does not open to the team.
+    - If the contact is deleted, the owner at that moment and the people on the call keep access until the recording is deleted.
+  - New calls after the number is saved follow the contact's rules.
   - **What it does not cover:** if the private lead's number already belongs to a shared contact, the call belongs to that contact, and the team can play it.
   - **To build:** today an answered incoming call does not save who picked up. nrtur must save it, in its own field, so that the rules for who can edit a call don't change. If we don't know who picked up, only owners and admins can play the recording.
+- **Facts to save, because they can't be worked out later.** Linking a call to a contact overwrites the call's contact, so nrtur saves these with the recording, and linking never changes them:
+  - when the call is made: that it had **no contact**. If the lookup fails, we save "no contact", so a fault locks a recording and never opens one;
+  - when the call is answered or placed: **which nrtur user** was on it;
+  - when a private contact is deleted: **which contact** each of its calls belonged to, that it was private, and who owned it.
 - Linking calls to leads needs its own proposal. It could make this rule narrower later.
 - **Today's behaviour, not changed here:** when a private contact is deleted and someone adds the same number again, the old call entries move to the new contact, with their outcome and notes. If the new contact is shared, the whole team can see them. This proposal protects only the recordings and voicemails. The call entries are fixed separately in SCRUM-1440.
 
@@ -187,9 +198,9 @@ Two releases, one design.
 | Delete a call that has a recording or voicemail | ✓ | ✓ | — |
 
 - **Whoever can see the call can hear it, with two exceptions:**
-  - a recorded call that had no contact when it was made: only the people on the call, owners and admins (see "Contacts and leads");
-  - the calls of a deleted private contact: only the people who could see that contact (see "How long, and deletion").
-- Calls of a private contact stay with the people who can see that record, for audio, transcript, summary, search and notifications. Everyone else gets a 404.
+  - a recorded call that had no contact when it was made: only the people on the call, owners and admins. If it later joins a private contact, that contact's owner too (see "Contacts and leads");
+  - the calls of a deleted private contact: only its owner at the moment of deletion, plus the workspace's owners and admins, and the people on the call if it had no contact when it was made (see "How long, and deletion").
+- Calls of a private contact stay with the people who can see that record, for audio, transcript, summary, search and notifications. Everyone else gets a 404. **One exception:** if the recorded call had no contact when it was made, the people on that call keep it, as described above.
 - **nrtur staff don't listen or read.** Our internal tools have no way to play audio or show a transcript; they show only the status and errors. The few engineers who can reach production storage use it only to repair a fault, and that access is logged.
 - Plays, downloads and deletes are saved with the person and time.
 
@@ -210,11 +221,16 @@ Two releases, one design.
 - **Later:** call recordings, transcripts and summaries on mobile.
 - **No one is recorded without seeing the sign.** Recording can't be turned on for customers until the mobile version with the sign is released. After that, **older mobile versions can't make or take any calls**, on any number.
   - **Why all calls:** a call rings a person, not an app. Web and mobile share one calling address for each user, so we can't skip only the old app for one number.
-  - **How:** each user gets a second, new calling address. After release, calls ring only the new one.
-  - **How an app asks for it:** a new web or mobile app says in its token request (`POST /telephony/voice/token`) that it can show the Recording sign. Only then does the server give the new address. Today this request has no body, so a request without that field comes from an old app. It gets the old address, as today.
-  - **What the old address can do after release:** it never rings, and it can't start a call.
-  - **Web tabs:** the web app with this change goes live at least 14 days before the release. On release day the server starts to give out the new address, and those tabs switch by themselves at their next token refresh, within an hour. So we release at a quiet time. A tab that has been open since before the change behaves like an old app until it is reloaded.
-  - **What the rep notices on an old version:** incoming calls don't ring there, but still ring on the web. When they try to call, they hear: **"Update the nrtur app, or reload the page, to make calls."** The server already speaks refusals like this today. The line names both, because the server can't tell an old app from an old web tab. We also tell people by email and in the web app at least 14 days before.
+  - **How:** each user gets a second, new calling address. nrtur rings **only one address per user at a time**: the old one until release day, the new one after it.
+  - **How an app asks for it:** a new web or mobile app says in its token request (`POST /telephony/voice/token`) that it can show the Recording sign. Today this request has no body, so a request without that field comes from an old app, and it gets only the old address, as today.
+  - **Updated apps connect to both addresses before release day.** As soon as an updated app asks, it gets a token for each address, and it stays connected to both. On release day only the server changes. A closed phone or an open web tab is already at the new address, so it keeps ringing and there is no gap.
+  - **Why not ring both addresses until release day:** Twilio rings at most 10 addresses for one call, and nrtur already uses all 10 on a shared number (`maxRingFanOut`). With two addresses for each user, some teammates would stop ringing. A phone connected to both would also ring twice.
+  - **Web tabs:** today a token refresh only hands Twilio a new token (`updateToken`) and does not register the tab again. We don't know if a tab would then ring at a different address. So a tab never changes address: it holds one connection for each, and each refresh keeps the same address.
+  - **Outgoing calls:** an updated app calls from its new address from the start. The server must accept both addresses before the first updated app goes out.
+  - **What the old address can do after release:** it never rings, and it can't start a call. If something goes wrong on release day, we can switch the server back to the old address, but **recording is turned off first**, because old apps can't show the sign.
+  - **Prove this first:** Twilio's documents don't say that one phone can be registered at two addresses. This is the first thing to test in the build, with a closed Android phone. If it does not work, this part comes back for a new decision before anything else is built on it.
+  - **What still can't be saved:** an app or tab that was not opened or reloaded after the update behaves like an old one. It does not ring after release day until someone opens or reloads it. So the email and the web app say: "Update the nrtur app **and open it once**, and reload nrtur in your browser." They say it at least 14 days before, and again the day before.
+  - **What the rep notices on an old version:** incoming calls don't ring there, but still ring on the web. When they try to call, they hear: **"Update the nrtur app, or reload the page, to make calls."** The server already speaks refusals like this today. The line names both, because the server can't tell an old app from an old web tab. The web and mobile versions with this change go live at least 14 days before the release.
 - Today only Android can receive pushes. On iPhone, a new voicemail shows in the app but does not push.
 
 ## Privacy
@@ -264,8 +280,15 @@ Each of these blocks the release.
 2. **Test calls prove that the message is inside the recording**, incoming and outgoing.
 3. **Test calls prove the charge** covers only the connected time, incoming and outgoing.
 4. **Mobile:** the version with the sign is released, and tests prove that an older version and an old web tab don't ring, can't call and hear the update line, also after they refresh their token.
-5. **Private contacts:** a test deletes a private contact with a recording and lets a teammate add the same number. The teammate must not be able to play, read or find the recording.
-6. **Calls with no contact:** a rep makes a recorded call to their private lead, and takes one from an unknown number. The rep, owners and admins can play both. Another member can't play, read, find or retry them, also after that member saves the number as a shared contact.
+   - **Updated apps keep ringing.** Each of these still rings after the switch, without anyone touching it: an updated phone with the app closed since before the switch, and an updated web tab left open since before the switch. The web tab still rings after its next token refresh too.
+   - **Nothing rings twice.** Before and after the switch, an updated phone and an updated web tab ring once for each call, and a user with an old phone and an updated web tab gets the call on both before the switch.
+   - **A shared number with 10 members** still rings all 10, before and after the switch.
+   - **Signing out** stops both addresses on that phone.
+5. **Private contacts:** a test deletes a private contact with a recording and lets a teammate add the same number. The teammate must not be able to play, read or find the recording. A second test then removes the private contact's owner from the workspace within the 30 days: the team still can't play it, and owners and admins still can.
+6. **Calls with no contact:** a rep makes a recorded call to their private lead, and takes one from an unknown number. The rep, owners and admins can play both. Another member can't play, read, find or retry them.
+   - **Later a shared contact:** another member saves the number as a shared contact. They still can't play it.
+   - **Later a private contact:** a member who was not on the call saves the number as their private contact. They can now play it, and so can the people on the call, owners and admins. Nobody else can.
+   - **Lead conversion:** one member answers a call from another member's private lead, and the lead is then converted to a private contact. Both members, owners and admins can play it. The member who answered can't see the contact's name or page. Nobody else can play, read or find the recording.
 
 ## Legal
 
@@ -275,7 +298,7 @@ The owner approved the recording rules as CEO and for legal on 2026-12-24, and d
 
 ## Open questions
 
-None are left. The owner decided both private lead questions on 2026-12-25 (see "Contacts and leads"): the whole team can hear a voicemail, but only the people on the call, owners and admins can play a recorded call. The owner also confirmed that this locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers.
+None are left. The owner decided both private lead questions on 2026-12-25 (see "Contacts and leads"): the whole team can hear a voicemail, but only the people on the call, owners and admins can play a recorded call. The owner also confirmed that this locks **every recorded call that has no contact**, including calls with shared leads and unknown numbers. If such a call later joins a private contact, the contact's owner can play it too.
 
 These smaller choices are new. Merging accepts them as written:
 
@@ -286,3 +309,4 @@ These smaller choices are new. Merging accepts them as written:
 5. The recording message, greeting and voicemail are not charged.
 6. The standard voicemail greeting ends with "Messages are transcribed by an AI service."
 7. No fixed limit on voicemails; we get an alert at 100 a day on one number.
+8. When a recorded call with no contact later joins a private contact: the people on the call still see that call, with the number only; access follows the contact's owner; and sharing the contact later does not open the recording to the team.
