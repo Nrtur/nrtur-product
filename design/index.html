@@ -14030,7 +14030,7 @@ const BILLING_PLANS=[
   {k:'solo',name:'Solo',desc:'CRM and your inbox.',usersNote:'1 user — cannot invite others',mo:15,yr:12,save:20,userMo:null,userYr:null,credit:0,feats:['CRM','Your inbox']},
   {k:'team',name:'Team',desc:'Sends, with a monthly ceiling.',usersNote:'1+ users',mo:45,yr:35,save:22,userMo:37,userYr:29,credit:15,feats:['Everything in Solo','Automated sends, up to a monthly ceiling']},
   {k:'pro',name:'Pro',desc:'Adds sequences, lead scoring and the API.',usersNote:'1+ users',mo:85,yr:69,save:19,userMo:68,userYr:55,credit:40,feats:['Everything in Team','Sequences','Lead scoring','API access','Priority email support'],popular:true},
-  {k:'business',name:'Business',desc:'Adds SSO, audit log and priority support.',usersNote:'5+ users recommended',mo:145,yr:119,save:18,userMo:115,userYr:95,credit:75,feats:['Everything in Pro','SSO','Audit log','Phone support with a named contact']},
+  {k:'business',name:'Business',desc:'Higher limits for bigger teams.',usersNote:'5+ users recommended',mo:145,yr:119,save:18,userMo:115,userYr:95,credit:75,feats:['Everything in Pro','2,000,000 records of each type','200 active automations','100 GB of storage per user']},
 ];
 const BILLING_ADDONS=[{k:'mailboxes',l:'Extra mailboxes',price:5,Icon:I.Mail},{k:'local',l:'Extra local numbers',price:5,Icon:I.Phone},{k:'tollfree',l:'Toll-free numbers',price:8,Icon:I.Phone}];
 // Caps per tier (entitlements catalog). Per-user values are multiplied by accepted members.
@@ -14043,7 +14043,7 @@ const BILLING_LIMITS={
   business:{records:2000000,invites:Infinity,mailIncl:'u',mailHold:50,lineIncl:'u',lineHold:'2u',gb:100,pipelines:100,fields:500,automations:200,sequences:Infinity,sends:35000},
 };
 // [label, tiers that include it, the cheapest plan that does]
-const BILLING_FEATURES=[['Automated sends',['team','pro','business'],'Team'],['Sequences',['pro','business'],'Pro'],['Lead scoring',['trial','pro','business'],'Pro'],['Duplicate detection',['trial','team','pro','business'],'Team'],['API access',['trial','pro','business'],'Pro'],['Single sign-on (SSO)',['business'],'Business'],['Audit log',['business'],'Business']];
+const BILLING_FEATURES=[['Automated sends',['team','pro','business'],'Team'],['Sequences',['pro','business'],'Pro'],['Lead scoring',['trial','pro','business'],'Pro'],['Duplicate detection',['trial','team','pro','business'],'Team'],['API access',['trial','pro','business'],'Pro']];
 function billingPlan(k){return BILLING_PLANS.find(p=>p.k===k)||null;}
 function billingMoney(n){return '$'+(Math.round(n*100)/100).toFixed(2);}
 // Resolved caps for a tier at a member count: mailboxes/lines are min(hold, included + purchased add-ons).
