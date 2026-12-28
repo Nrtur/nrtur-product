@@ -81,12 +81,10 @@ How the limits are measured:
 | Duplicate detection and merge | yes | no | yes | yes | yes |
 | API access and webhooks | yes | no | no | yes | yes |
 | AI apps (approved, not built yet) | yes | yes | yes | yes | yes |
-| Single sign-on | no | no | no | no | yes |
-| Audit log | no | no | no | no | yes |
 | Private records (approved, not built yet) | yes | no | no | yes | yes |
 | Call recording (approved, not built yet) | no | no | no | yes | yes |
 
-SSO and audit log are set per tier but have no product surface yet. **Private records** (`private_records`) is approved (not built yet) in [`proposals/2026-11-private-mailboxes-and-records.md`](../proposals/2026-11-private-mailboxes-and-records.md); private mailboxes are on every plan that has mailboxes and need no feature flag. **API access** will be used first by the Lead API (approved in [`proposals/2026-10-lead-api.md`](../proposals/2026-10-lead-api.md), not built yet): a per-workspace key that lets outside systems create leads.
+**Private records** (`private_records`) is approved (not built yet) in [`proposals/2026-11-private-mailboxes-and-records.md`](../proposals/2026-11-private-mailboxes-and-records.md); private mailboxes are on every plan that has mailboxes and need no feature flag. **API access** will be used first by the Lead API (approved in [`proposals/2026-10-lead-api.md`](../proposals/2026-10-lead-api.md), not built yet): a per-workspace key that lets outside systems create leads.
 
 **AI apps** is approved (not built yet) in [`proposals/2026-12-ai-apps.md`](../proposals/2026-12-ai-apps.md): it is on every plan and has no extra price. It needs its own feature, `ai_apps`, because `api_access` is off on Solo and Team. One exception to the rule that `read_only` turns every feature off: AI apps that are already connected can still read there, but can't change anything.
 

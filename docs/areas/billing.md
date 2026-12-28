@@ -178,7 +178,7 @@ The full price and limit table is in [`pricing/pricing.md`](../../pricing/pricin
 
 ## API only (no UI yet)
 - **Texting add-on (standard / high volume).** It exists as Stripe items and in the subscription read. Checkout refuses it until carrier (A2P) registration exists, and the app hides it.
-- **Features with no product surface:** `api_access`, `sso` and `audit_log`. They are set per tier in the catalog and reported in `/settings/usage`, but no routes or screens use them yet.
+- **Features with no product surface:** `api_access`. It is set per tier in the catalog and reported in `/settings/usage`, but no routes or screens use it yet.
 - **Auto top-up.** Only a ledger source (`auto_topup`) and a monthly-ceiling error exist in `internal/platform/wallet`. There is no endpoint and no UI, so it is effectively not built.
 
 ## Not built (lives in the vision design)
