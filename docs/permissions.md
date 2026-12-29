@@ -37,6 +37,8 @@ There is **no record-level visibility**: every member sees every contact, lead, 
 | Deliverability guardrails, workspace automation pause | ✓ | ✓ | — |
 | Lead-scoring rules: edit | ✓ | ✓ | read-only |
 | **Configuration**: pipelines, stages, statuses, custom fields, compliance, task defaults, general settings | ✓ | ✓ | read-only |
+| **Lead API**: create, rename, regenerate or revoke a key; "Allow duplicate leads"; Recent requests (revoking works on every plan) | ✓ | ✓ | — |
+| Lead API: see the key list, endpoint and docs | ✓ | ✓ | ✓ |
 | Contact communication preferences (do-not-contact / suppressions): add or remove (`POST /suppressions`, `DELETE /suppressions/{id}`, `config:manage`; a legacy manager passes) | ✓ | ✓ | read-only |
 | Tags: create | ✓ | ✓ | ✓ |
 | Tags: delete | ✓ | ✓ | hidden in the UI, but allowed by the API (gap) |
@@ -55,12 +57,10 @@ Plan limits are checked **before** role checks where both apply. For example, se
 
 ## Approved (not built yet)
 
-- **Lead API key** (generate, regenerate, revoke) and **Allow duplicate leads**: owner and admin; members read-only. See [../proposals/2026-10-lead-api.md](../proposals/2026-10-lead-api.md).
 - **Email and SMS templates:** everyone can see, insert, create and duplicate templates; editing or deleting one needs its creator, an owner or an admin. See [../proposals/2026-10-message-templates.md](../proposals/2026-10-message-templates.md).
 - **Duplicates bulk merge** ("Merge all near-certain"): owner and admin only. Single merge, Not a duplicate and Restore stay open to every member. See [../proposals/2026-10-duplicates-fast-scan.md](../proposals/2026-10-duplicates-fast-scan.md).
 - **Private mailboxes and private records:** a private mailbox is readable only by the person who connected it, even by the owner and admins; owners and admins can still disconnect it. Private leads, contacts and deals are visible only to their owner, plus owners and admins. See [../proposals/2026-11-private-mailboxes-and-records.md](../proposals/2026-11-private-mailboxes-and-records.md).
 - **Pre-launch permission fixes:** tag delete, other people's call logs and tasks, converted-lead edits and the activity feed become owner/admin only (members keep their own calls and tasks); a read-only workspace refuses every write. See [../proposals/2026-11-pre-launch-permission-fixes.md](../proposals/2026-11-pre-launch-permission-fixes.md).
-- **Lead API v2** (named keys, request log): owner and admin create, rename, regenerate and revoke keys and see Recent requests; members see the key list read-only and no log. See [../proposals/2026-10-lead-api-v2.md](../proposals/2026-10-lead-api-v2.md).
 - **AI apps:** owner and admin turn it on or off, choose which AI apps are allowed, see and remove every connection, and see Recent AI actions; every member can connect their own AI app and remove it. The AI has the same rights as the person, without delete, direct sending, adding or changing an email or phone on an existing record, changing the main contact on an existing deal, changing who can see a record, starting automated emails or texts, editing a record while a running automation on it can still send a message, creating or editing tasks for other people, reading emails, settings or billing. See [../proposals/2026-12-ai-apps.md](../proposals/2026-12-ai-apps.md).
 - **Call recordings and voicemail:** owner and admin change the settings, download and delete; everyone who can see a call can play it and read its transcript, with two exceptions. A recorded call with no contact plays only for the people on the call, owners and admins; this covers recorded calls with leads. If the number was a private lead's when the call was made and that lead is later converted to a private contact, the lead's owner can play it too. Saving the number as a contact opens nothing. The recordings and voicemails of a deleted private contact play only for its owner at the moment of deletion, plus the workspace's owners and admins. A recorded call that had no contact when it was made keeps its own rule, so the people on that call can still play it. The whole team can hear a voicemail from a private lead's number. A member can't delete a call that has a recording or voicemail. See [../proposals/2026-12-call-recordings-and-voicemail.md](../proposals/2026-12-call-recordings-and-voicemail.md).
 

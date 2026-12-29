@@ -40,7 +40,7 @@ Leads are unqualified prospects that a team works before turning them into conta
 - Rules (UI and API agree): name or email required on create; the edit sheet also requires a name. Email must be a valid bare address. Phone: 7–15 digits with optional `+`; separators allowed; stored as typed (not E.164). Free-text fields are trimmed; only the API refuses control characters (422 `INVALID`).
   - Width limits: UI caps name, company name, company domain and job title at 120, industry at 80 and phone at 50. The API allows name, company name, company domain, industry and email 255, job title 150, phone 50.
   - Estimated value ≥ 0; employees a whole number ≥ 0; expected close date `YYYY-MM-DD`.
-- Source must be one of: Web form, Referral, Cold outreach, Event, Ad, LinkedIn, Import, API.
+- Source must be one of: Web form, Referral, Cold outreach, Event, Ad, LinkedIn, Import, API, Facebook, Google Ads, TikTok Ads, Website, Other. Only the Lead API accepts other values (saved as Other).
 - Status is workspace-configurable (`/lead-statuses`). Seeded: New (default), Working, Nurturing, Qualified, Unqualified. Converted and Archived are lifecycle states, not statuses.
 - Owner defaults to the creator and must be an active member (`ASSIGNEE_NOT_MEMBER`).
 - Duplicates are refused at write time:
@@ -49,6 +49,29 @@ Leads are unqualified prospects that a team works before turning them into conta
   - Both show inline with a link to the existing record.
 - A client-sent score is not used: an in-range value is replaced by the computed score, and one outside 0–100 is rejected with 400.
 - Plan cap: New Lead and Create are gated by the per-type leads cap (trial 2,500, Solo 5,000, Team 50,000, Pro 500,000, Business 2,000,000).
+
+**Lead API** (`POST /api/public/v1/leads`)
+
+Checked against frontend@42d64e83 and backend@22e18a3b on 2026-12-29. The keys and the settings card are in [workspace-settings.md](workspace-settings.md); the API contract is `publicCreateLead` in `nrtur-backend/api/openapi.yaml`.
+- An outside system (a website form, Zapier or Make, a partner) sends one of the workspace's keys as `Authorization: Bearer <key>` with a JSON body, and one lead is created. The API creates leads **only**: it can't read, edit or delete anything.
+- **Plans:** `api_access` (Trial, Pro, Business). Solo, Team and read-only workspaces are refused with 422 `PLAN_FEATURE_UNAVAILABLE`. The leads cap applies as in the app (422 `PLAN_LIMIT_REACHED`).
+- **Fields:** `name`, `email`, `phone`, `company_name`, `job_title`, `source`, `estimated_value` (a decimal string such as `"5000.00"`), `notes`, `custom_fields` and five `utm_*` fields. Name or email is required, and the app's create rules apply. Unknown body fields are ignored.
+  - `notes` (up to 10,000 characters) becomes the first note on the timeline.
+  - `source` defaults to "API". A source the app doesn't know is saved as **Other** with a warning in the response, and the timeline keeps the value that was sent.
+  - `custom_fields` is keyed by the field's key and follows the app's value rules. Required custom fields are not enforced. A key the workspace doesn't have is ignored, with a warning.
+  - `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` (up to 255 characters each) show on the lead page in a read-only **Tracking** card, only when at least one is set. Only the Lead API can set them.
+- **Status and owner** can't be sent: the lead gets the workspace's default status and is owned by the member who created the key.
+- **Timeline:** "Created via Lead API", then "Assigned to <owner>", then the note.
+- **After the create:** `lead.created` and `lead.assigned` automations start, and the owner gets one "New lead from the Lead API" notification.
+- **Response:** 201 with the lead's `id`, its `url` in nrtur, and `warnings` when something wasn't taken as sent.
+- **Duplicates** follow the workspace's "Allow duplicate leads" setting (default off). Facebook Lead Ads reads the same setting; leads created in the app or by CSV import do not:
+  - Off: a lead whose email or phone matches an active lead is refused with 409 `DUPLICATE_LEAD`. The response says only which field matched (`matched_on`), never the existing lead's id or name.
+  - On: the lead is created anyway.
+  - An email that belongs to a contact is always refused with 409 `LEAD_EMAIL_IS_CONTACT`. The contact's id is never returned.
+- **Safe retries:** an optional `Idempotency-Key` header (up to 255 characters, kept for 24 hours, separate for each API key). The same key and body return the first 201 again and create nothing. A different body is 409 `IDEMPOTENCY_KEY_REUSED`; a first request still running is 409 `IDEMPOTENCY_IN_FLIGHT`. Only a 201 is remembered.
+- **Limits:** 60 requests a minute per workspace, shared by all its keys (429 with `Retry-After`). An IP address with 300 failed key lookups in 5 minutes also gets 429. The body can be at most 64 KB (413) and must be `application/json` (415).
+- **Wrong key:** a missing, wrong, revoked or replaced key gets 401 with no detail.
+- **Validation errors** are 422 `VALIDATION_ERROR` with one entry per failing field.
 
 **Lead page**
 - Header: breadcrumb, record switcher, an "Archived" chip when archived, Convert Lead (or a "Converted" chip plus "View contact"), Enroll in sequence (hidden once converted, disabled when archived), a disabled Schedule button ("coming soon"), ⋯ menu with Edit lead (disabled when converted or archived) and Delete lead (confirm).
@@ -97,6 +120,7 @@ Leads are unqualified prospects that a team works before turning them into conta
 - `POST /leads/{id}/tags` · `DELETE /leads/{id}/tags/{tagId}`
 - `POST /leads/bulk` · `POST /leads/convert` · `POST /leads/{id}/convert`
 - `GET /leads/export`
+- `POST /api/public/v1/leads` (Lead API; a workspace key, not a session)
 - `GET /leads/{id}/activities` · `POST /leads/{id}/activities` · `POST /leads/{id}/activities/{activityId}/attachments` · `GET /leads/{id}/activities/{activityId}/attachments/{attachmentId}` (download)
 - `POST /leads/{id}/custom-fields`
 - `GET /lead-statuses`
