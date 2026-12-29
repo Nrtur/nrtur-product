@@ -124,8 +124,9 @@ None. Still the `api_access` plan feature on Trial, Pro and Business. No limit o
 Built. The current rules are in [docs/areas/leads.md](../docs/areas/leads.md) (the API) and [docs/areas/workspace-settings.md](../docs/areas/workspace-settings.md) (the card). This proposal stays as history.
 
 What was built differs from this proposal:
-- **An unknown `source` is saved as Other** instead of being refused with 422. That change, and `Idempotency-Key`, `custom_fields` and the `utm_*` fields, came from [New lead flow](2026-11-new-lead-flow.md).
+- **An unknown `source` is saved as Other** instead of being refused with 422. One over 100 characters or with control characters is still refused. The list of known sources is now 13, not 8. That change, and `Idempotency-Key`, `custom_fields` and the `utm_*` fields, came from [New lead flow](2026-11-new-lead-flow.md).
 - **Duplicate responses carry no record ids** (SCRUM-1382). `DUPLICATE_LEAD` returns only `matched_on`, and `LEAD_EMAIL_IS_CONTACT` returns no details. This proposal says they return the lead's or contact's id.
+- **"Allow duplicate leads" is no longer only for the API.** Facebook Lead Ads reads the same setting.
 - **Recent requests has a sixth result, Error**, for a failure on nrtur's side (SCRUM-1305).
-- **Not every request gets its own row.** Rate-limited requests and requests refused by the plan's API access are logged at most about once a minute per key.
+- **Not every request gets its own row.** Rate-limited requests and requests refused by the plan's API access are logged at most about once a minute per key. A retry answered from an `Idempotency-Key` is not logged at all.
 - **The key filter** offers a revoked key only after one of its rows has loaded, because no endpoint lists revoked keys.

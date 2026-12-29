@@ -40,7 +40,7 @@ Leads are unqualified prospects that a team works before turning them into conta
 - Rules (UI and API agree): name or email required on create; the edit sheet also requires a name. Email must be a valid bare address. Phone: 7–15 digits with optional `+`; separators allowed; stored as typed (not E.164). Free-text fields are trimmed; only the API refuses control characters (422 `INVALID`).
   - Width limits: UI caps name, company name, company domain and job title at 120, industry at 80 and phone at 50. The API allows name, company name, company domain, industry and email 255, job title 150, phone 50.
   - Estimated value ≥ 0; employees a whole number ≥ 0; expected close date `YYYY-MM-DD`.
-- Source must be one of: Web form, Referral, Cold outreach, Event, Ad, LinkedIn, Import, API, Facebook, Google Ads, TikTok Ads, Website, Other. Only the Lead API accepts other values (saved as Other).
+- Source must be one of: Web form, Referral, Cold outreach, Event, Ad, LinkedIn, Import, API, Facebook, Google Ads, TikTok Ads, Website, Other. Only the Lead API accepts other values (saved as Other, up to 100 characters).
 - Status is workspace-configurable (`/lead-statuses`). Seeded: New (default), Working, Nurturing, Qualified, Unqualified. Converted and Archived are lifecycle states, not statuses.
 - Owner defaults to the creator and must be an active member (`ASSIGNEE_NOT_MEMBER`).
 - Duplicates are refused at write time:
@@ -57,7 +57,7 @@ Checked against frontend@42d64e83 and backend@22e18a3b on 2026-12-29. The keys a
 - **Plans:** `api_access` (Trial, Pro, Business). Solo, Team and read-only workspaces are refused with 422 `PLAN_FEATURE_UNAVAILABLE`. The leads cap applies as in the app (422 `PLAN_LIMIT_REACHED`).
 - **Fields:** `name`, `email`, `phone`, `company_name`, `job_title`, `source`, `estimated_value` (a decimal string such as `"5000.00"`), `notes`, `custom_fields` and five `utm_*` fields. Name or email is required, and the app's create rules apply. Unknown body fields are ignored.
   - `notes` (up to 10,000 characters) becomes the first note on the timeline.
-  - `source` defaults to "API". A source the app doesn't know is saved as **Other** with a warning in the response, and the timeline keeps the value that was sent.
+  - `source` defaults to "API". A source the app doesn't know is saved as **Other** with a warning in the response, and the timeline keeps the value that was sent. An unknown source over 100 characters (`TOO_LONG`) or with control characters (`INVALID`) is refused with 422.
   - `custom_fields` is keyed by the field's key and follows the app's value rules. Required custom fields are not enforced. A key the workspace doesn't have is ignored, with a warning.
   - `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` (up to 255 characters each) show on the lead page in a read-only **Tracking** card, only when at least one is set. Only the Lead API can set them.
 - **Status and owner** can't be sent: the lead gets the workspace's default status and is owned by the member who created the key.
@@ -65,7 +65,7 @@ Checked against frontend@42d64e83 and backend@22e18a3b on 2026-12-29. The keys a
 - **After the create:** `lead.created` and `lead.assigned` automations start, and the owner gets one "New lead from the Lead API" notification.
 - **Response:** 201 with the lead's `id`, its `url` in nrtur, and `warnings` when something wasn't taken as sent.
 - **Duplicates** follow the workspace's "Allow duplicate leads" setting (default off). Facebook Lead Ads reads the same setting; leads created in the app or by CSV import do not:
-  - Off: a lead whose email or phone matches an active lead is refused with 409 `DUPLICATE_LEAD`. The response says only which field matched (`matched_on`), never the existing lead's id or name.
+  - Off: a lead whose email or phone matches an active lead is refused with 409 `DUPLICATE_LEAD`. The response says only which field matched, never the existing lead's id or name: `details` has one entry whose `field` is `matched_on` and whose `code` and `message` name the field, such as `email`.
   - On: the lead is created anyway.
   - An email that belongs to a contact is always refused with 409 `LEAD_EMAIL_IS_CONTACT`. The contact's id is never returned.
 - **Safe retries:** an optional `Idempotency-Key` header (up to 255 characters, kept for 24 hours, separate for each API key). The same key and body return the first 201 again and create nothing. A different body is 409 `IDEMPOTENCY_KEY_REUSED`; a first request still running is 409 `IDEMPOTENCY_IN_FLIGHT`. Only a 201 is remembered.

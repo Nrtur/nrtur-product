@@ -24,7 +24,7 @@ The Settings menu, exactly as the app ships it. Every item not listed here is cu
 | **Objects & fields** › Tags: `/settings?tab=tags` | `settings-tags` | Search, create and delete workspace tags. |
 | **Objects & fields** › Statuses: `/settings?tab=statuses` | `settings-statuses` | Lead and contact status lists, plus a pointer to deal stages. |
 | **Data management** › Duplicates: `/settings?tab=data` | `settings-duplicates` | Find and merge duplicate contacts, companies and leads. |
-| **Integrations** › Integrations: `/settings?tab=integrations` | `settings-integrations` | Email accounts (connect, reconnect and disconnect mailboxes) and the Lead API card (keys, docs, request log). |
+| **Integrations** › Integrations: `/settings?tab=integrations` | `settings-integrations` | Email accounts (connect, reconnect and disconnect mailboxes), the Lead API card (keys, docs, request log), and the Facebook Lead Ads card. |
 | **Integrations** › Phone numbers: `/settings?tab=phone-numbers` | `settings-phone-numbers` | See phone-and-sms-setup area doc. |
 | **Billing** › Billing & usage: `/settings?tab=billing` | `settings-billing` | See billing area doc. |
 
@@ -124,14 +124,14 @@ The menu has 6 groups: My account, Workspace, Objects & fields, Data management,
 - **Lead API card** (`features/lead-api`). Checked against frontend@42d64e83 and backend@22e18a3b on 2026-12-29. What the API itself accepts and returns is in [leads.md](leads.md).
   - **Keys:** up to **10 active keys** per workspace, each with a name (required, at most 50 characters, unique among active keys ignoring case). A revoked key's name can be reused. At 10 keys, New key is disabled.
   - **Each row** shows the name, the start of the key (`nrtur_live_7Kd2…`), who created it and when, last used (or "Never used"), and "N leads (30d)". The list scrolls after about 5 rows.
-  - **New key** and **Regenerate** show the full key **once**. nrtur stores only a hash, so a lost key has to be regenerated.
+  - **New key** and **Regenerate** show the full key **once**. nrtur stores only a hash of the key and the short start shown in the row, so a lost key has to be regenerated.
   - **Rename** doesn't change the key's value.
   - **Regenerate** stops the old value immediately. The name, request history, creator and created date stay; last used resets.
   - **Revoke** stops one key immediately. The other keys keep working.
   - **When a member is removed or suspended**, every key they created in the workspace is revoked. Leads made with a key belong to the member who created it.
   - **Endpoint:** the address of the environment, with Copy and **View API docs**, a drawer with Overview, Fields, Responses and Examples (curl, JavaScript, Zapier or Make).
   - **Allow duplicate leads:** one workspace setting, default off.
-  - **Recent requests** (owner and admin only): the last 30 days, newest first, 25 at a time, filtered by key and result. Results are Created, Duplicate, Invalid, Rate limited, Plan refused and Error (a failure on nrtur's side). A created row links to the lead; the others show the status and code.
+  - **Recent requests** (owner and admin only): the last 30 days, newest first, 25 at a time, filtered by key and result. Results are Created, Duplicate, Invalid, Rate limited, Plan refused and Error (a failure on nrtur's side). A created row links to the lead; the others show the status and code (`409 · DUPLICATE_LEAD · matched on email`), or the status and the failing field for a validation error (`422 · phone`).
     - Request bodies are never stored. The backend deletes rows after 12 months.
     - Rate-limited requests and requests refused by the plan's API access are logged at most about once a minute per key. A retry answered from an `Idempotency-Key` is not logged.
     - A line above the list counts requests that used a revoked or replaced key. Keys nrtur never issued are not counted.

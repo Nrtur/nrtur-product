@@ -111,6 +111,7 @@ Built. The current rules are in [docs/areas/leads.md](../docs/areas/leads.md) (t
 
 What was built differs from this proposal:
 - **One key per workspace** became up to 10 named keys in [Lead API v2](2026-10-lead-api-v2.md).
-- **An unknown `source` is saved as Other** instead of being refused with 422. That change, and `Idempotency-Key`, `custom_fields` and the `utm_*` fields, came from [New lead flow](2026-11-new-lead-flow.md).
+- **An unknown `source` is saved as Other** instead of being refused with 422. One over 100 characters or with control characters is still refused. The list of known sources is now 13, not 8. That change, and `Idempotency-Key`, `custom_fields` and the `utm_*` fields, came from [New lead flow](2026-11-new-lead-flow.md).
 - **Duplicate responses carry no record ids** (SCRUM-1382). `DUPLICATE_LEAD` returns only `matched_on`, and `LEAD_EMAIL_IS_CONTACT` returns no details. This proposal says they return the lead's or contact's id.
+- **"Allow duplicate leads" is no longer only for the API.** Facebook Lead Ads reads the same setting.
 - **API leads now start automations and notify the owner**, also from New lead flow.
