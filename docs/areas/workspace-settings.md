@@ -24,7 +24,7 @@ The Settings menu, exactly as the app ships it. Every item not listed here is cu
 | **Objects & fields** › Tags: `/settings?tab=tags` | `settings-tags` | Search, create and delete workspace tags. |
 | **Objects & fields** › Statuses: `/settings?tab=statuses` | `settings-statuses` | Lead and contact status lists, plus a pointer to deal stages. |
 | **Data management** › Duplicates: `/settings?tab=data` | `settings-duplicates` | Find and merge duplicate contacts, companies and leads. |
-| **Integrations** › Integrations: `/settings?tab=integrations` | `settings-integrations` | Email accounts (connect, reconnect and disconnect mailboxes). |
+| **Integrations** › Integrations: `/settings?tab=integrations` | `settings-integrations` | Email accounts (connect, reconnect and disconnect mailboxes), the Lead API card (keys, docs, request log), and the Facebook Lead Ads card. |
 | **Integrations** › Phone numbers: `/settings?tab=phone-numbers` | `settings-phone-numbers` | See phone-and-sms-setup area doc. |
 | **Billing** › Billing & usage: `/settings?tab=billing` | `settings-billing` | See billing area doc. |
 
@@ -116,11 +116,29 @@ The menu has 6 groups: My account, Workspace, Objects & fields, Data management,
 - The plan feature `duplicate_detection` can refuse with 422.
 
 **Integrations** (`features/settings/SettingsIntegrationsPage`)
-- The only wired content is the Email accounts card (from `features/inbox`):
+- **Email accounts card** (from `features/inbox`):
   - It lists mailboxes with their sync state: Synced, Syncing…, Sync error, Reconnect needed or Disconnected.
   - Owners and admins get Connect account or Add another account, and Disconnect. Members see the list only, with no notice; the buttons are simply hidden.
   - A "Reconnect needed" row gets a **Reconnect** button for owners and admins. The plan's mailbox cap gates Connect only, never Reconnect.
   - Connect offers **Gmail only** (see the inbox area doc).
+- **Lead API card** (`features/lead-api`). Checked against frontend@42d64e83 and backend@22e18a3b on 2026-12-29. What the API itself accepts and returns is in [leads.md](leads.md).
+  - **Keys:** up to **10 active keys** per workspace, each with a name (required, at most 50 characters, unique among active keys ignoring case). A revoked key's name can be reused. At 10 keys, New key is disabled.
+  - **Each row** shows the name, the start of the key (`nrtur_live_7Kd2…`), who created it and when, last used (or "Never used"), and "N leads (30d)". The list scrolls after about 5 rows.
+  - **New key** and **Regenerate** show the full key **once**. nrtur stores only a hash of the key and the short start shown in the row, so a lost key has to be regenerated.
+  - **Rename** doesn't change the key's value.
+  - **Regenerate** stops the old value immediately. The name, request history, creator and created date stay; last used resets.
+  - **Revoke** stops one key immediately. The other keys keep working.
+  - **When a member is removed or suspended**, every key they created in the workspace is revoked. Leads made with a key belong to the member who created it.
+  - **Endpoint:** the address of the environment, with Copy and **View API docs**, a drawer with Overview, Fields, Responses and Examples (curl, JavaScript, Zapier or Make).
+  - **Allow duplicate leads:** one workspace setting, default off.
+  - **Recent requests** (owner and admin only): the last 30 days, newest first, 25 at a time, filtered by key and result. Results are Created, Duplicate, Invalid, Rate limited, Plan refused and Error (a failure on nrtur's side). A created row links to the lead; the others show the status and code (`409 · DUPLICATE_LEAD · matched on email`), or the status and the failing field for a validation error (`422 · phone`).
+    - Request bodies are never stored. The backend deletes rows after 12 months.
+    - Rate-limited requests and requests refused by the plan's API access are logged at most about once a minute per key. A retry answered from an `Idempotency-Key` is not logged.
+    - A line above the list counts requests that used a revoked or replaced key. Keys nrtur never issued are not counted.
+  - **Plans** (`api_access`: Trial, Pro, Business): on Solo and Team the card shows the plan notice, and owners and admins still see the remaining keys, each with Revoke.
+  - **Read-only workspace:** everything stays visible, but only Revoke works.
+  - **Members** see the key list, endpoint, docs and the duplicates setting, with "Ask an owner or admin to manage Lead API keys."
+- **Facebook Lead Ads card** (`features/facebook-lead-ads`): also in the app, but not described here yet. See [the proposal](../../proposals/2026-10-facebook-lead-ads.md).
 - See Known gaps for the other items on the page.
 
 **Profile** (`/profile`, `features/profile`)
@@ -146,6 +164,8 @@ These rules are enforced by `internal/platform/authz/policy.go` plus service che
 | Compliance: edit (`config:manage`) | yes | yes | no |
 | Tasks defaults: edit (`workspace:manage`) | yes | yes | no |
 | Custom fields, statuses: create/edit/delete (`config:manage`) | yes | yes | no |
+| Lead API: create, rename, regenerate or revoke a key; change "Allow duplicate leads"; see Recent requests (`config:manage`) | yes | yes | no |
+| Lead API: see the key list, endpoint and docs | yes | yes | yes |
 | Tags: create/delete | yes | yes | yes at the API (the UI hides Delete for members) |
 | Duplicates: scan and merge (not role-gated; plan feature `duplicate_detection`) | yes | yes | yes |
 | Billing (`billing:manage`) | yes | no | no |
@@ -207,6 +227,14 @@ Integrations
 - `GET /inbox/accounts`
 - `POST /inbox/accounts/connect`
 - `DELETE /inbox/accounts/{id}`
+- `GET /settings/lead-api`
+- `PATCH /settings/lead-api`
+- `GET /settings/lead-api/keys`
+- `POST /settings/lead-api/keys`
+- `PATCH /settings/lead-api/keys/{id}`
+- `POST /settings/lead-api/keys/{id}/regenerate`
+- `DELETE /settings/lead-api/keys/{id}`
+- `GET /settings/lead-api/requests`
 
 Profile
 - `GET /users/me`

@@ -1,6 +1,6 @@
 ---
 title: Lead API (create leads from outside nrtur)
-status: approved        # proposed | approved | in-progress | built | dropped
+status: built           # proposed | approved | in-progress | built | dropped
 owner: Qamar Ul Islam
 area: docs/areas/leads.md, docs/areas/workspace-settings.md
 screens: [settings-integrations, lead-detail, leads]
@@ -105,3 +105,13 @@ Recorded from what shipped in nrtur-backend #366 and #367:
 ## Follow-up (owner, 2026-10-13)
 1. **Revoke on every plan:** the card's Revoke works on Solo, Team and read-only too, from the plan-gate notice (owners and admins), so a leaked key can't return on re-upgrade. Every other card action stays plan-gated.
 2. **Duplicate response:** the public `409 DUPLICATE_LEAD` returns the existing lead's id and `matched_on` (`email` / `phone`), never its name.
+
+## Close-out (2026-12-29)
+Built. The current rules are in [docs/areas/leads.md](../docs/areas/leads.md) (the API) and [docs/areas/workspace-settings.md](../docs/areas/workspace-settings.md) (the card). This proposal stays as history.
+
+What was built differs from this proposal:
+- **One key per workspace** became up to 10 named keys in [Lead API v2](2026-10-lead-api-v2.md).
+- **An unknown `source` is saved as Other** instead of being refused with 422. One over 100 characters or with control characters is still refused. The list of known sources is now 13, not 8. That change, and `Idempotency-Key`, `custom_fields` and the `utm_*` fields, came from [New lead flow](2026-11-new-lead-flow.md).
+- **Duplicate responses carry no record ids** (SCRUM-1382). `DUPLICATE_LEAD` returns only `matched_on`, and `LEAD_EMAIL_IS_CONTACT` returns no details. This proposal says they return the lead's or contact's id.
+- **"Allow duplicate leads" is no longer only for the API.** Facebook Lead Ads reads the same setting.
+- **API leads now start automations and notify the owner**, also from New lead flow.

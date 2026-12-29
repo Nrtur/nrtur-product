@@ -35,7 +35,7 @@ The flow is: design and docs first, approval second, code third. The goal is tha
 When the feature ships to production:
 
 - Move the content of the proposal into the relevant `docs/areas/<area>.md`.
-- Update its `verified_against` and `verified_on` stamps.
+- Update its `verified_against` and `verified_on` stamps if you re-checked the whole doc. If you checked only the feature you are closing out, leave the stamps and start that feature's section with "Checked against frontend@<commit> and backend@<commit> on <date>."
 - Set the proposal to `status: built`. The proposal stays as history.
 - Remove its row from the "Screens from proposals" table in `design/README.md`.
 
