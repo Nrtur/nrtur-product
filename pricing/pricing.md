@@ -84,7 +84,7 @@ How the limits are measured:
 | Private records (approved, not built yet) | yes | no | no | yes | yes |
 | Call recording (approved, not built yet) | no | no | no | yes | yes |
 
-**Private records** (`private_records`) is approved (not built yet) in [`proposals/2026-11-private-mailboxes-and-records.md`](../proposals/2026-11-private-mailboxes-and-records.md); private mailboxes are on every plan that has mailboxes and need no feature flag. **API access** will be used first by the Lead API (approved in [`proposals/2026-10-lead-api.md`](../proposals/2026-10-lead-api.md), not built yet): a per-workspace key that lets outside systems create leads.
+**Private records** (`private_records`) is approved (not built yet) in [`proposals/2026-11-private-mailboxes-and-records.md`](../proposals/2026-11-private-mailboxes-and-records.md); private mailboxes are on every plan that has mailboxes and need no feature flag. **API access** (`api_access`) covers the Lead API, which is built ([`proposals/2026-10-lead-api.md`](../proposals/2026-10-lead-api.md), [v2](../proposals/2026-10-lead-api-v2.md)): workspace keys that let outside systems create leads.
 
 **AI apps** is approved (not built yet) in [`proposals/2026-12-ai-apps.md`](../proposals/2026-12-ai-apps.md): it is on every plan and has no extra price. It needs its own feature, `ai_apps`, because `api_access` is off on Solo and Team. One exception to the rule that `read_only` turns every feature off: AI apps that are already connected can still read there, but can't change anything.
 
@@ -157,7 +157,7 @@ The old spec is `nrtur-docs/nrtur-pricing.html` (v4, 2 Sep 2026). In every case 
 | Trial mailbox and phone number | No mailbox, no phone number (§03) | Matches: 0 / 0. The 2026-09-18 internal handoff guide still says 1 / 1, which is out of date. |
 | Records limit | "each of contacts, leads, companies and deals" in §02; "2,500 records of each type" for the trial | Matches: four separate caps. The 2026-09-18 internal guide describing one pooled `records` cap is out of date. |
 | Data migration (Business, "1 source, 8 hrs") | Listed as a plan feature | Not in the catalog or the product. Removed from the pricing source of truth. |
-| Support level per plan (email / priority email / phone + named contact) | Listed in §02 | Not modelled in code. The app's plan cards still mention priority email (Pro) and phone support (Business) as copy only. |
+| Support level per plan (email / priority email / phone + named contact) | Listed in §02 | Not modelled in code. The app's plan cards no longer mention it (SCRUM-1426). |
 | Auto top-up | "Auto top-up is optional and off by default", with a customer-set monthly ceiling | **Not built.** There is no endpoint or UI; only a ledger source name exists. |
 | Texting add-on | On sale at $9 / $29, with a three-month minimum | **Not on sale.** Checkout refuses it until A2P registration exists. No three-month minimum is implemented. |
 | Enforcement status (§10) | "enforcement is on" | Matches: everything is in enforce mode. Some comments in `catalog.go` still say "watch" and are out of date. |
