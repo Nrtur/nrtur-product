@@ -16,7 +16,7 @@ Automations are trigger-based workflows. When something happens to a record (a c
 | `/engage?tab=automations` | `engage` → `settings-automations` (`SettingsAutomationsPage`) | Automation list: concept banner, folder rail, cards with an on/off switch (shown on drafts too, for owners and admins), Enrolled, **Logs**, Edit and a ··· menu (Duplicate, Delete), plus a header **Templates** button that opens the template browser. On mobile the secondary actions fold into the ··· menu, where Logs is labelled "Run history" (`AutomationCard.tsx`). |
 | `/automations` | — | Redirects to `/engage?tab=automations`, so old links keep working. |
 | `/automations/new`, `/automations/{id}` | `automation-builder` | The builder: trigger tile and drawer, step canvas, step picker, step settings drawer, flow summary sidebar, on-canvas test run, run history and the activate switch. `?recipe=` preloads a template. |
-| `/engage?tab=delivery&sub=frequency` | `settings-frequency` (rendered inside `EngageDelivery`) | Frequency cap per channel (email and SMS), the transactional exemption, the max concurrent flows per contact, and quiet hours. |
+| `/engage?tab=delivery&sub=frequency` | `settings-frequency` (rendered inside `EngageDelivery`) | Frequency cap per channel (email and SMS), the transactional exemption, the max simultaneous sequences per contact, and quiet hours. |
 | `/engage?tab=delivery&sub=reengagement` | `settings-reengagement` (rendered inside `EngageDelivery`) | The automatic sunsetting rule (days, then win-back or suppress). The cold-contact finder renders with no data. |
 | `/engage?tab=rules&sub=scoring` | `engage` → `settings-scoring` | Lead scoring (owned by the lead-scoring area). |
 
@@ -57,7 +57,7 @@ Automations are trigger-based workflows. When something happens to a record (a c
   - **Saving** (`PATCH /automations/{id}`) replaces the step tree wholesale and creates a new version. Running enrollments stay on their pinned version.
   - **Error state.** An errored flow shows an Error badge with a readable `paused_reason`, for example after the circuit breaker trips or the plan's send allowance runs out.
 - **Re-enrollment.** By default a record can enter a given flow **only once**: `flows.reenroll` defaults to false and no API field changes it (`service/enroll.go`). The resulting skip reason is `already_enrolled`.
-- **Max concurrent flows.** This is a workspace guardrail (default 3, minimum 1). A record already in that many live flows is skipped with `max_concurrent_flows`.
+- **Max simultaneous sequences.** This is a workspace guardrail (`max_concurrent_flows`, default 3, minimum 1). It counts live **sequences** only: automations take no place and are never refused by it (SCRUM-1332). A record already in that many live sequences is not added to another one; the skip reason is `max_concurrent_flows`. When an automation's enroll step meets the limit, the automation carries on and its run shows **Warning**.
 - **Test run** (on the canvas, SCRUM-551). `POST /flows/{id}/test` runs the saved tree against one real record and writes nothing. The test bar plays back node by node. It is available only after the first save. Task-subject triggers cannot be tested because there is no task picker.
 - **Run history.** The run log (`GET /flows/{id}/runs` and `/stats`) shows header stats, per-run rows and an expandable step trace with a snapshot of the record. Owners and admins can **retry from the failed step** (`POST /flows/{id}/enrollments/{enrollmentId}/retry`).
 - **Enrolled modal and Engagement modal.** These are shared with sequences (`components/enrollment/`). The Enrolled modal shows four states (active, waiting, completed, exited) with filters. The Engagement modal shows the funnel, rates, clickers and recent events. Its "Top clicked links" block is disabled because nothing aggregates clicks per URL.
@@ -79,7 +79,7 @@ Automations are trigger-based workflows. When something happens to a record (a c
   - Email cap is 3 per 168 h and SMS cap is 2 per 168 h.
   - The transactional exemption is on but **not enforceable**, because no send has a class.
   - Quiet hours are on, 08:00–19:00 in the workspace timezone. The fields name the **sending** window. A window can wrap past midnight, and `start == end` returns 422.
-  - Max concurrent flows is 3.
+  - Max simultaneous sequences is 3.
   - Re-engagement is off, with 90 days and the winback action.
   - The frequency cap counts flow sends only.
 - **Plan limits** (`internal/platform/entitlements/catalog.go`):
@@ -160,5 +160,4 @@ Automations are trigger-based workflows. When something happens to a record (a c
 - **The "Deal moved to" hint says the stage is optional, but it is required.** The trigger drawer's hint reads "Leave unset to fire on every stage change" (`TriggerDrawer.tsx`), but the backend's trigger config marks `stage_id` required and refuses the flow with 422 without it (`triggers.go`). "Deal stage changed" is the trigger for every stage change.
 - **The step picker shows raw catalog descriptions.** Catalog descriptions override the app's own copy (`lib/nodes.ts`, `entry.description ?? preset?.description`), so Create task reads "… Config: `mentions` — user ids of …" and the two enroll actions read "… Config: `sequenceId` — …" (`actions.go`).
 - **Deliverability still shows unbuilt controls the trimmed design drops.** Suppression's Domains tab reads "Domain blocking is coming soon" (`SuppressionDomainsPanel.tsx`); Export CSV is disabled with "CSV export has no backend endpoint yet" (`SuppressionPanel.tsx`); "Global opt-out suppression" and "Honor GDPR deletion requests" carry a "Coming soon" pill (`ComplianceRulesCard.tsx`); and the Frequency cap's "contacts at their cap right now" count shows "—" because there are no per-contact counters (`FrequencyCapPanel.tsx`). The app should hide them or keep them clearly disabled.
-- **Concurrency label mismatch.** The Frequency cap page labels the guardrail "Max simultaneous sequences per contact", but the backend's `max_concurrent_flows` counts automations and sequences together.
 - **The Speed-to-lead template's task due time isn't a choice in the task step.** The recipe sets `due: "15 minutes"` (`templates.go`), but the task step's "Due in" options start at "1 hour" (`lib/actionFields.ts` `DUE_IN_OPTIONS`), so the select can't show the template's value. The design keeps the template's value as an extra option.
