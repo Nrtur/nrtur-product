@@ -52,7 +52,7 @@ A sequence is a drip campaign on one channel, **SMS** or **Email**: an ordered l
   - **Batch size.** Up to **100** distinct ids per request. More than that returns 422 and nothing is enrolled; the API never does a partial truncate.
   - **Server report.** The server returns enrolled and skipped counts with a reason per skipped record: `already_enrolled`, `condition_not_met`, `max_concurrent_flows`, `suppressed` or `no_contact_linked`.
   - **Once per sequence.** A record can enter a given sequence only once, ever, because re-enrollment is off by default and not configurable.
-  - **Concurrency limit.** The workspace "max concurrent flows" guardrail (default 3) applies.
+  - **Simultaneous limit.** A record can be in at most 3 live sequences at once by default (the workspace's "Max simultaneous sequences per contact" guardrail). Automations don't count (SCRUM-1332). See `automations.md`.
   - **Entry points.** Contact detail, lead detail, the contacts bulk toolbar (`EnrollInSequenceButton`), deal stage (`StageSequenceModal`, chunks of 100), and the `enrollSms` / `enrollEmail` automation actions.
 - **Sending requirements.**
   - **Email** needs a connected mailbox. Save or activate is refused with `MAILBOX_REQUIRED` and the builder shows a dialog.
